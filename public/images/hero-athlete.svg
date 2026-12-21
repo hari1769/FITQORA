@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" fill="none">
+  <defs>
+    <radialGradient id="amberHalo" cx="58%" cy="48%" r="48%" gradientUnits="objectBoundingBox">
+      <stop offset="0%" stop-color="#FF8A1F" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#EA580C" stop-opacity="0.58"/>
+      <stop offset="78%" stop-color="#7C2D12" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0A0806" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rimGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="76%" stop-color="#F97316" stop-opacity="0"/>
+      <stop offset="93%" stop-color="#FB923C" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skinTone" x1="360" y1="150" x2="560" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDBA74"/>
+      <stop offset="35%" stop-color="#C2713A"/>
+      <stop offset="100%" stop-color="#3D1F0E"/>
+    </linearGradient>
+    <linearGradient id="hairGrad" x1="400" y1="120" x2="560" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#29170D"/>
+      <stop offset="100%" stop-color="#0A0705"/>
+    </linearGradient>
+    <linearGradient id="floorArc" x1="120" y1="730" x2="620" y2="490" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F97316" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FB923C" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="760" fill="#090705"/>
+  <circle cx="385" cy="365" r="290" fill="url(#amberHalo)"/>
+  <circle cx="400" cy="375" r="215" stroke="#FB923C" stroke-opacity="0.7" stroke-width="2.5"/>
+  <circle cx="400" cy="375" r="212" fill="url(#rimGlow)"/>
+  <path d="M90 735C235 655 415 585 620 485" stroke="url(#floorArc)" stroke-width="2.5"/>
+  <path d="M165 755C315 685 455 615 630 530" stroke="url(#floorArc)" stroke-width="1.5" stroke-opacity="0.5"/>
+  <!-- Athlete Silhouette with Warm Rim Highlight -->
+  <g>
+    <!-- Hair ponytail & head -->
+    <path d="M474 148C485 112 522 104 548 122C564 133 576 155 572 182C586 196 594 225 586 254C578 278 560 288 544 282C538 258 532 246 520 236L474 148Z" fill="url(#hairGrad)"/>
+    <path d="M466 158C446 164 434 185 436 210C437 224 442 238 452 246C462 254 478 258 492 252L512 288L546 270L530 220C536 184 510 146 466 158Z" fill="url(#skinTone)"/>
+    <!-- Torso & back -->
+    <path d="M510 278C478 292 454 328 452 384C450 434 456 485 446 530L568 536C574 478 584 398 580 330C577 294 554 268 510 278Z" fill="url(#skinTone)"/>
+    <!-- Sports top -->
+    <path d="M474 300C494 310 532 308 575 288L582 372C542 384 494 384 452 372L474 300Z" fill="#120E0B"/>
+    <!-- Shorts / leggings -->
+    <path d="M446 525C486 516 536 520 572 532L596 760H388C408 668 428 584 446 525Z" fill="#0F0B08"/>
+    <!-- Raised arm holding dumbbell -->
+    <path d="M472 302C450 326 446 376 448 420C449 448 438 470 420 468C402 466 382 436 356 388L332 402C358 468 386 508 424 510C464 512 486 472 488 416L472 302Z" fill="url(#skinTone)"/>
+    <!-- Dumbbell -->
+    <g transform="translate(230 332) rotate(-8)">
+      <rect x="34" y="26" width="66" height="14" rx="5" fill="#1C1917" stroke="#57534E" stroke-width="1.5"/>
+      <rect x="10" y="6" width="28" height="54" rx="9" fill="#14110F" stroke="#F97316" stroke-opacity="0.55" stroke-width="2"/>
+      <rect x="92" y="6" width="28" height="54" rx="9" fill="#14110F" stroke="#FB923C" stroke-opacity="0.7" stroke-width="2"/>
+      <circle cx="24" cy="33" r="8" fill="#292524"/>
+      <circle cx="106" cy="33" r="8" fill="#292524"/>
+    </g>
+    <!-- Rim highlight edge on shoulder/arm -->
+    <path d="M474 164C450 172 440 194 444 220" stroke="#FED7AA" stroke-opacity="0.65" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M466 312C450 334 446 378 446 420" stroke="#FDBA74" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
