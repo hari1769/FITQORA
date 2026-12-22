@@ -1,1 +1,0 @@
-# fitqora-frontend2
