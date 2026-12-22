@@ -1,51 +1,36 @@
-<<<<<<< HEAD
-# dependencies
-/node_modules
-/.pnp
+# Dependencies
+node_modules/
+.pnp
 .pnp.*
 
-# next.js
-/.next/
-/out/
+# Next.js
+.next/
+out/
 
-# production
-/build
+# Production
+build/
+dist/
 
-# misc
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Misc
 .DS_Store
 *.pem
 
-# debug
+# Debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# typescript
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
-=======
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
->>>>>>> 72decd4ab09decfed2fe7e8fd2b53b6c1c4dd61d
+# Prisma local skill files
+backend/.claude/
+backend/.agents/
+backend/.windsurf/
+backend/.devin/
