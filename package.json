@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 {
   "name": "fitqora-frontend",
   "version": "0.1.0",
@@ -27,33 +26,3 @@
     "typescript": "^5.8.3"
   }
 }
-=======
-{
-  "name": "fitqora-frontend",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
-  "dependencies": {
-    "lucide-react": "^0.511.0",
-    "next": "^15.3.3",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0"
-  },
-  "devDependencies": {
-    "@eslint/eslintrc": "^3.3.1",
-    "@tailwindcss/postcss": "^4.1.8",
-    "@types/node": "^22.15.29",
-    "@types/react": "^19.1.6",
-    "@types/react-dom": "^19.1.5",
-    "eslint": "^9.28.0",
-    "eslint-config-next": "^15.3.3",
-    "tailwindcss": "^4.1.8",
-    "typescript": "^5.8.3"
-  }
-}
->>>>>>> 72decd4ab09decfed2fe7e8fd2b53b6c1c4dd61d
