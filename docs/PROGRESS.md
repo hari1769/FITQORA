@@ -51,15 +51,29 @@
     - Check 9 (no CORS or console errors): PASS (no HUD `ConsoleErrors:` or CORS errors observed)
     - Check 10 (`.env` files untracked by Git): PASS (`git ls-files "*env*"` shows only `.env.example`, `backend/.env.example`, `next-env.d.ts`)
   - Deleted test users (`phase3_browser_test@example.com` and expired-token test user) and stopped both servers
+- Phase 4: Verify
+  - Ran full browser verification (desktop `1280x800` and mobile `375x812`) across all public, auth, trainee, trainer, and brand pages plus `/non-existent-page` 404 and admin redirect checks (all 6 `/admin/*` portal routes redirected to `/admin/login`; block not bypassed)
+  - Found and fixed copy-paste bug in `src/app/brand/(portal)/credentials/page.tsx` (previously rendered `BrandCustomersPage`; replaced with `<CredentialUploadView role="brand" inPortal />`)
+  - Re-verified `/brand/credentials` on desktop (`1280x800`) and mobile (`375x812`): 0 overflow, 0 console/network errors, empty validation error, and PDF submission -> `/verification-success`
+  - Confirmed zero horizontal overflow and zero unexpected console errors across all tested pages; documented stub controls, UX gaps, and browser-only features
+  - Verified all checks pass after fix:
+    - `npm.cmd run build` (exit 0, 41/41 static pages)
+    - `npx.cmd tsc --noEmit` (exit 0)
+    - `npm.cmd run lint` (exit 0, no ESLint warnings or errors)
+    - `npm.cmd --prefix backend run build` (exit 0)
+    - `npm.cmd --prefix backend run lint` (exit 0, 0 warnings, 0 errors on 34 files)
+    - `npm.cmd --prefix backend test` (exit 0, 7/7 files, 32/32 tests)
+  - Confirmed PostgreSQL contained `phase4_test@example.com` (confirming real backend API registration despite `webview_browser` hiding cross-origin `localhost:3001` fetches); deleted `phase4_test@example.com` and stopped both servers
+- Final Documentation
+  - Created `docs/FINAL_DOCUMENTATION.md` covering sections 1–9 (marking Phase 5 AWS deployment and untested Phase 3 items clearly)
 
 ## In Progress
-- Phase 3 live verification stopped before Phase 4 (Checks 5 and 7 could not be tested in `webview_browser`)
+- Phase 5: Deploy to AWS — **awaiting user approval** of proposed setup and estimated cost before creating any resources (`aws-cli` not installed)
 
 ## Pending
-- Phase 3 remaining browser checks (5: invalid stored token cleared, 7: submit disabled while request running) if tested outside `webview_browser` restrictions
-- Phase 4: Verify (test every page & button in browser including mobile width, fix console errors/failed requests, list browser-only features)
-- Phase 5: Deploy to AWS (propose cheapest setup with estimated cost and await approval before creating any resource)
-- Final Documentation: `docs/FINAL_DOCUMENTATION.md`
+- Phase 3 manual DevTools checks if desired (#4 `localStorage` read, #5 invalid stored token cleared, #7 submit disabled while request running)
+- Phase 5: Deploy to AWS (after user approves setup/cost and provides AWS credentials/CLI & domain)
+- Optional: push `fix/full-stack-stabilization` to `origin` after user confirms
 
 ## Known Errors / Notes
 - Windows PowerShell blocks `npm.ps1` due to execution policy; use `npm.cmd` / `npx.cmd`.
@@ -102,4 +116,4 @@
 - Phase 2 live HTTP verification script against `dist/main.js` (exit 0; 30/30 passed, 0 failures)
 
 ## Exact Next Step
-Stopped before Phase 4 because Phase 3 checks #5 (invalid stored token cleared) and #7 (submit disabled while request running) could not be tested in `webview_browser` (no `page.evaluate`, `page.route`, or direct `localStorage` access). Await user instructions on whether to verify #5/#7 manually or proceed to Phase 4.
+Await user approval of the Phase 5 AWS deployment proposal (~$22.50–$25.50/mo using Lightsail Linux + Lightsail Managed PostgreSQL + Caddy/HTTPS), AWS CLI setup/credentials, and domain info before creating any resources. Also confirm if you want `fix/full-stack-stabilization` pushed to `origin`.
