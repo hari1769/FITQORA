@@ -1,5 +1,5 @@
 import { ApiResponse, PublicRole, SessionUser, UserRole } from "@/types";
-import { restClient } from "./apiClient";
+import { clearStoredToken, restClient, setStoredToken } from "./apiClient";
 
 export interface LoginPayload {
   identifier: string;
@@ -19,6 +19,24 @@ export interface AdminLoginPayload {
   rememberMe: boolean;
 }
 
+interface BackendUser {
+  id: string;
+  name: string;
+  email: string;
+  createdAt?: string;
+}
+
+interface RegisterApiResponse {
+  message: string;
+  user: BackendUser;
+  access_token: string;
+}
+
+interface LoginApiResponse {
+  message: string;
+  access_token: string;
+}
+
 function splitName(fullName: string): { firstName: string; lastName: string } {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return { firstName: "Member", lastName: "" };
@@ -26,62 +44,97 @@ function splitName(fullName: string): { firstName: string; lastName: string } {
   return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
 }
 
+function toSessionUser(
+  user: BackendUser,
+  rememberMe: boolean,
+  role: UserRole | null = null
+): SessionUser {
+  const { firstName, lastName } = splitName(user.name);
+  return {
+    id: user.id,
+    fullName: user.name.trim(),
+    firstName,
+    lastName,
+    email: user.email,
+    phone: "",
+    role,
+    rememberMe,
+    onboardingCompleted: false,
+    createdAt: user.createdAt ?? new Date().toISOString(),
+  };
+}
+
+export const ADMIN_LOGIN_DISABLED_MESSAGE =
+  "Admin login is currently disabled because the backend does not support an admin role yet.";
+
 export const authService = {
   async loginUser(payload: LoginPayload): Promise<ApiResponse<SessionUser>> {
-    return restClient.executeLocal(() => {
-      const raw = payload.identifier.trim();
-      const display = raw.includes("@") ? raw.split("@")[0] : raw;
-      const { firstName, lastName } = splitName(display.replace(/[._-]+/g, " "));
-      return {
-        id: `usr_${Date.now()}`,
-        fullName: [firstName, lastName].filter(Boolean).join(" "),
-        firstName,
-        lastName,
-        email: raw.includes("@") ? raw : "",
-        phone: "",
-        role: null,
-        rememberMe: payload.rememberMe,
-        onboardingCompleted: false,
-        createdAt: new Date().toISOString(),
-      };
+    const res = await restClient.request<LoginApiResponse>({
+      method: "POST",
+      path: "/api/v1/auth/login",
+      body: {
+        email: payload.identifier.trim(),
+        password: payload.password,
+      },
     });
+
+    if (!res.ok || !res.data?.access_token) {
+      return { ok: false, error: res.error || "Unable to sign in." };
+    }
+
+    setStoredToken(res.data.access_token);
+
+    const meRes = await this.getMe(payload.rememberMe);
+    if (!meRes.ok || !meRes.data) {
+      return { ok: false, error: meRes.error || "Unable to load user profile." };
+    }
+
+    return { ok: true, data: meRes.data };
   },
 
   async registerUser(payload: RegisterPayload): Promise<ApiResponse<SessionUser>> {
-    return restClient.executeLocal(() => {
-      const { firstName, lastName } = splitName(payload.fullName);
-      return {
-        id: `usr_${Date.now()}`,
-        fullName: payload.fullName.trim(),
-        firstName,
-        lastName,
+    const res = await restClient.request<RegisterApiResponse>({
+      method: "POST",
+      path: "/api/v1/auth/register",
+      body: {
+        name: payload.fullName.trim(),
         email: payload.email.trim(),
-        phone: "",
-        role: null,
-        rememberMe: true,
-        onboardingCompleted: false,
-        createdAt: new Date().toISOString(),
-      };
+        password: payload.password,
+      },
     });
+
+    if (!res.ok || !res.data?.access_token || !res.data.user) {
+      return { ok: false, error: res.error || "Unable to create account." };
+    }
+
+    setStoredToken(res.data.access_token);
+    return { ok: true, data: toSessionUser(res.data.user, true, null) };
+  },
+
+  async getMe(rememberMe = true): Promise<ApiResponse<SessionUser>> {
+    const res = await restClient.request<BackendUser>({
+      method: "GET",
+      path: "/api/v1/users/me",
+      auth: true,
+    });
+
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error || "Unable to verify session." };
+    }
+
+    return { ok: true, data: toSessionUser(res.data, rememberMe, null) };
+  },
+
+  logoutUser(): void {
+    clearStoredToken();
   },
 
   async loginAdmin(payload: AdminLoginPayload): Promise<ApiResponse<SessionUser>> {
-    return restClient.executeLocal(() => {
-      const raw = payload.username.trim();
-      const { firstName, lastName } = splitName(raw.includes("@") ? raw.split("@")[0] : raw);
-      return {
-        id: `adm_${Date.now()}`,
-        fullName: [firstName, lastName].filter(Boolean).join(" "),
-        firstName,
-        lastName,
-        email: raw.includes("@") ? raw : "",
-        phone: "",
-        role: "admin",
-        rememberMe: payload.rememberMe,
-        onboardingCompleted: true,
-        createdAt: new Date().toISOString(),
-      };
-    });
+    void payload;
+    return {
+      ok: false,
+      error: ADMIN_LOGIN_DISABLED_MESSAGE,
+    };
   },
 
   async assignRole(user: SessionUser, role: PublicRole): Promise<ApiResponse<SessionUser>> {

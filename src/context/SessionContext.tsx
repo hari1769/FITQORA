@@ -17,6 +17,7 @@ import {
   VerificationStatus,
 } from "@/types";
 import { authService, AdminLoginPayload, LoginPayload, RegisterPayload } from "@/services/authService";
+import { getStoredToken, setUnauthorizedHandler } from "@/services/apiClient";
 import { brandService, BrandRegistrationInput } from "@/services/brandService";
 import { productService, CreateProductInput } from "@/services/productService";
 import { trainerService, TrainerRegistrationInput } from "@/services/trainerService";
@@ -114,17 +115,65 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<FitqoraStoreState>;
-        setState({ ...EMPTY_STATE, ...parsed });
+    setUnauthorizedHandler(() => {
+      setState((prev) => ({
+        ...prev,
+        currentUser: null,
+      }));
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function hydrate() {
+      let parsed: Partial<FitqoraStoreState> = {};
+      try {
+        const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+        if (raw) {
+          parsed = JSON.parse(raw) as Partial<FitqoraStoreState>;
+        }
+      } catch {
+        parsed = {};
       }
-    } catch {
-      // Ignore malformed sessionStorage and start clean
-    } finally {
+
+      const token = getStoredToken();
+      if (!token) {
+        if (active) {
+          setState({ ...EMPTY_STATE, ...parsed, currentUser: null });
+          setIsHydrated(true);
+        }
+        return;
+      }
+
+      const meRes = await authService.getMe(parsed.currentUser?.rememberMe ?? true);
+      if (!active) return;
+
+      if (meRes.ok && meRes.data) {
+        const preservedRole =
+          parsed.currentUser && parsed.currentUser.id === meRes.data.id
+            ? parsed.currentUser.role
+            : null;
+        setState({
+          ...EMPTY_STATE,
+          ...parsed,
+          currentUser: {
+            ...meRes.data,
+            role: preservedRole,
+          },
+        });
+      } else {
+        setState({ ...EMPTY_STATE, ...parsed, currentUser: null });
+      }
       setIsHydrated(true);
     }
+
+    void hydrate();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -195,6 +244,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    authService.logoutUser();
     setState((prev) => ({
       ...prev,
       currentUser: null,

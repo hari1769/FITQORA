@@ -8,7 +8,7 @@ import { HeroVisual } from "@/components/common/HeroVisual";
 import { Button } from "@/components/ui/Button";
 import { InputField } from "@/components/ui/InputField";
 import { useSession } from "@/context/SessionContext";
-import { validatePassword, validateRequired } from "@/utils/validation";
+import { validateEmail, validatePassword } from "@/utils/validation";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,7 +25,7 @@ export default function LoginPage() {
     e.preventDefault();
     setStatusMessage(null);
 
-    const idErr = validateRequired(identifier, "Email or phone");
+    const idErr = validateEmail(identifier);
     const pwErr = validatePassword(password);
 
     if (idErr || pwErr) {
@@ -72,8 +72,8 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
             <InputField
-              label="Email or phone"
-              placeholder="Enter your email or phone"
+              label="Email"
+              placeholder="Enter your email"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               error={errors.identifier}

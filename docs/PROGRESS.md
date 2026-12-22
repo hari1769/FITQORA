@@ -32,8 +32,16 @@
   - Verified `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend test` (7/7 files, 32/32 tests passed), `npm.cmd --prefix backend run lint` (0 warnings, 0 errors)
   - Verified 30/30 live HTTP checks against `dist/main.js` and local PostgreSQL (`Total failures: 0`), including empty body without header, empty `{}`, bad email, whitespace name, short password (5 chars), extra disallowed fields, duplicate email (409), wrong password (401), missing/invalid token (401), `GET`/`PATCH`/`DELETE /users/me` (never returning `password`), `PATCH` duplicate email (409), and deleted user token returning `401` on all 3 `/users/me` endpoints
 
+- Phase 3: Connect Frontend
+  - Enabled CORS for `FRONTEND_URL` (default `http://localhost:3000`) and set default backend port to `3001` in `backend/src/main.ts` and `backend/.env.example`
+  - Added root `.env.example` with `NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1`
+  - Wired `src/services/apiClient.ts`, `src/services/authService.ts`, and `src/context/SessionContext.tsx` to real backend APIs (`/auth/register`, `/auth/login`, `/users/me`) with token storage, `Authorization: Bearer` header, and clearing on logout or `401`
+  - Updated `src/app/login/page.tsx` to require valid email (changed label & placeholder only) and display API errors
+  - Disabled `src/app/admin/login/page.tsx` with a clear message (backend has no admin role yet)
+  - Verified `npm.cmd run build` (exit 0, 41/41 static pages), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend test` (7/7 files, 32/32 tests)
+
 ## In Progress
-- None (stopped after Phase 2 awaiting approval to start Phase 3)
+- None (Phase 3 complete; awaiting approval for Phase 4: Verify)
 
 ## Pending
 - Phase 3: Connect Frontend (CORS env var, backend port 3001 / frontend 3000, `authService.ts` real API calls via `NEXT_PUBLIC_API_URL`, token storage/header/clear on logout or 401, form error display, disable admin login with clear message, require valid email at login and change only that label & placeholder; keep existing role selection in browser and list under limitations)
@@ -82,4 +90,4 @@
 - Phase 2 live HTTP verification script against `dist/main.js` (exit 0; 30/30 passed, 0 failures)
 
 ## Exact Next Step
-Wait for user approval of Phase 2 results, then start Phase 3: Connect Frontend (read remaining frontend files as needed, enable CORS from env var and default backend port to `3001`, add root `.env.example` with `NEXT_PUBLIC_API_URL`, wire `authService.ts`/`apiClient.ts`/`SessionContext.tsx` to real backend APIs, enforce valid email on login with only label/placeholder changed, disable admin login with clear message, keep role selection in browser and list under limitations, verify register/login/refresh/logout/wrong-password).
+Wait for user approval of Phase 3 results, then start Phase 4: Verify (test every page & button in browser including mobile width, fix console errors/failed requests, list browser-only features).
