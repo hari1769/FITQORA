@@ -34,17 +34,29 @@
 
 - Phase 3: Connect Frontend
   - Enabled CORS for `FRONTEND_URL` (default `http://localhost:3000`) and set default backend port to `3001` in `backend/src/main.ts` and `backend/.env.example`
-  - Added root `.env.example` with `NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1`
-  - Wired `src/services/apiClient.ts`, `src/services/authService.ts`, and `src/context/SessionContext.tsx` to real backend APIs (`/auth/register`, `/auth/login`, `/users/me`) with token storage, `Authorization: Bearer` header, and clearing on logout or `401`
+  - Added root `.env.example` with `NEXT_PUBLIC_API_URL="http://localhost:3001"`
+  - Wired `src/services/apiClient.ts`, `src/services/authService.ts`, and `src/context/SessionContext.tsx` to real backend APIs (`/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/users/me`) with token storage, `Authorization: Bearer` header, and clearing on logout or `401`
   - Updated `src/app/login/page.tsx` to require valid email (changed label & placeholder only) and display API errors
   - Disabled `src/app/admin/login/page.tsx` with a clear message (backend has no admin role yet)
   - Verified `npm.cmd run build` (exit 0, 41/41 static pages), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend test` (7/7 files, 32/32 tests)
+  - Phase 3 live verification (backend `3001`, frontend `3000`):
+    - Check 1 (expired token 401 on `GET /api/v1/users/me`): PASS (returned `401 Unauthorized` via live Node check)
+    - Check 2 (browser register succeeds without sending `role`): PASS (user created in PostgreSQL via browser `/register`, redirected to `/role-selection`; `forbidNonWhitelisted: true` rejects extra fields)
+    - Check 3 (duplicate email & wrong password messages): PASS (`"Email already registered"` and `"Invalid email or password"`)
+    - Check 4 (login, refresh, logout): PASS for UI flows & session persistence across reload, redirect to `/login` on logout; `localStorage` direct inspection unsupported in `webview_browser`
+    - Check 5 (invalid stored token cleared & logged out): NOT TESTED (`webview_browser` does not support `page.evaluate` or direct `localStorage` mutation)
+    - Check 6 (offline backend error messages): PASS (`"Unable to reach the server. Please make sure the backend is running and try again."` on both `/login` and `/register`)
+    - Check 7 (submit disabled while request running): NOT TESTED reliably (`webview_browser` does not support `page.route()` to delay localhost responses; immediate `isDisabled()` poll returned `false`)
+    - Check 8 (admin login & direct admin URLs blocked): PASS (`/admin/login` inputs/button disabled with notice; `/admin/dashboard`, `/admin/users`, `/admin/verifications` all redirected to `/admin/login`)
+    - Check 9 (no CORS or console errors): PASS (no HUD `ConsoleErrors:` or CORS errors observed)
+    - Check 10 (`.env` files untracked by Git): PASS (`git ls-files "*env*"` shows only `.env.example`, `backend/.env.example`, `next-env.d.ts`)
+  - Deleted test users (`phase3_browser_test@example.com` and expired-token test user) and stopped both servers
 
 ## In Progress
-- None (Phase 3 complete; awaiting approval for Phase 4: Verify)
+- Phase 3 live verification stopped before Phase 4 (Checks 5 and 7 could not be tested in `webview_browser`)
 
 ## Pending
-- Phase 3: Connect Frontend (CORS env var, backend port 3001 / frontend 3000, `authService.ts` real API calls via `NEXT_PUBLIC_API_URL`, token storage/header/clear on logout or 401, form error display, disable admin login with clear message, require valid email at login and change only that label & placeholder; keep existing role selection in browser and list under limitations)
+- Phase 3 remaining browser checks (5: invalid stored token cleared, 7: submit disabled while request running) if tested outside `webview_browser` restrictions
 - Phase 4: Verify (test every page & button in browser including mobile width, fix console errors/failed requests, list browser-only features)
 - Phase 5: Deploy to AWS (propose cheapest setup with estimated cost and await approval before creating any resource)
 - Final Documentation: `docs/FINAL_DOCUMENTATION.md`
@@ -90,4 +102,4 @@
 - Phase 2 live HTTP verification script against `dist/main.js` (exit 0; 30/30 passed, 0 failures)
 
 ## Exact Next Step
-Wait for user approval of Phase 3 results, then start Phase 4: Verify (test every page & button in browser including mobile width, fix console errors/failed requests, list browser-only features).
+Stopped before Phase 4 because Phase 3 checks #5 (invalid stored token cleared) and #7 (submit disabled while request running) could not be tested in `webview_browser` (no `page.evaluate`, `page.route`, or direct `localStorage` access). Await user instructions on whether to verify #5/#7 manually or proceed to Phase 4.
