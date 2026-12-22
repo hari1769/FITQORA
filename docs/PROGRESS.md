@@ -7,29 +7,35 @@
 - Cloned `https://github.com/hari1769/FITQORA.git` with `git -c http.sslBackend=openssl clone https://github.com/hari1769/FITQORA.git .` (without setting `http.sslVerify=false`)
 - Confirmed `docs/PROGRESS.md` did not exist on `main`
 - Created `docs/PROMPT.md` with full prompt and approval amendments
-- Created `docs/PROGRESS.md`
-- Phase 1: Build Errors
-  - Audited entire repo with `git grep -n -E "^(<<<<<<<|=======|>>>>>>>)"` and verified both conflict halves were identical in all 6 files (`package-lock.json` confirmed via Node comparison)
-  - Resolved merge conflict markers in:
-    - `package.json`
-    - `package-lock.json` (6383 clean lines, valid JSON verified via `JSON.parse`)
-    - `tsconfig.json`
-    - `next.config.ts`
-    - `eslint.config.mjs`
-    - `postcss.config.mjs`
-  - Excluded `"backend"` in frontend `tsconfig.json` (`"exclude": ["node_modules", "backend"]`)
-  - Confirmed zero remaining conflict markers (`git grep` exit code 1)
-  - Installed frontend dependencies (`npm.cmd ci`, 326 packages added, exit 0)
-  - Installed backend dependencies (`npm.cmd --prefix backend ci`, 532 packages added, exit 0)
-  - Frontend build passed (`npm.cmd run build`, exit 0, compiled in 16.3s, lint & type-check passed, 41/41 static pages generated)
-  - Frontend typecheck passed (`npx.cmd tsc --noEmit`, exit 0)
-  - Backend build passed (`npm.cmd --prefix backend run build`, exit 0)
+- Phase 1: Build Errors (committed at `3a30601`)
+  - Resolved merge conflict markers in `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `postcss.config.mjs`
+  - Excluded `"backend"` in frontend `tsconfig.json`
+  - Installed frontend and backend dependencies (`npm.cmd ci`)
+  - Verified `npm.cmd run build` (exit 0, 41/41 static pages), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd --prefix backend run build` (exit 0)
+- Phase 2: Backend Errors
+  - Confirmed `backend/.env` is untracked and ignored by `backend/.gitignore:3:.env` (created with local `DATABASE_URL` and randomly generated `JWT_SECRET`; contents never printed or committed)
+  - Created database `fitqora` and applied migration `20261222123240_create_user` (`prisma migrate deploy` & `prisma migrate status`: up to date)
+  - Confirmed baseline runtime before editing code: `bcrypt` hash/compare worked, `PrismaClient` loaded, live HTTP `register` (201), duplicate email (409), `login` (201), wrong password (401), empty body baseline returned 500 on both register and login
+  - Confirmed baseline unit tests: 1 passed (`app.controller.spec.ts`), 2 failed (`auth.controller.spec.ts`, `auth.service.spec.ts`)
+  - Installed `class-validator` and `class-transformer` in `backend/` (did NOT run `npm audit fix`)
+  - Added global `ValidationPipe` (`whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`) in `backend/src/main.ts`
+  - Added `RegisterDto` (non-empty trimmed `name`, valid trimmed `email`, `password` >= 6 chars matching `src/utils/validation.ts`) and `LoginDto` (valid trimmed `email`, non-empty `password`)
+  - Updated `AuthController` to bind DTOs directly
+  - Added `JwtStrategy` (queries DB and returns `401` if user was deleted or `sub` is missing/invalid; excludes `password` via `SAFE_USER_SELECT`) and `JwtAuthGuard`
+  - Updated `AuthModule` to register `PassportModule` and export `JwtAuthGuard`, `JwtStrategy`, `PassportModule`
+  - Added `UsersModule`, `UsersController`, `UsersService`, and `UpdateMeDto` exposing only `GET`, `PATCH`, `DELETE /api/v1/users/me` protected by `JwtAuthGuard`:
+    - Never returns `password`
+    - `PATCH /users/me` allows only `name` and `email`; empty `{}` returns `400`; duplicate email returns `409` (both pre-check and `P2002`); deleted user (`P2025`) returns `401`
+    - `DELETE /users/me` deletes user and returns `401` on `P2025`
+  - Added `backend/.env.example` (variable names/placeholders only)
+  - Fixed failing unit tests (`auth.controller.spec.ts`, `auth.service.spec.ts`) and added unit tests (`auth-dto.spec.ts`, `jwt.strategy.spec.ts`, `users.controller.spec.ts`, `users.service.spec.ts`)
+  - Verified `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend test` (7/7 files, 32/32 tests passed), `npm.cmd --prefix backend run lint` (0 warnings, 0 errors)
+  - Verified 30/30 live HTTP checks against `dist/main.js` and local PostgreSQL (`Total failures: 0`), including empty body without header, empty `{}`, bad email, whitespace name, short password (5 chars), extra disallowed fields, duplicate email (409), wrong password (401), missing/invalid token (401), `GET`/`PATCH`/`DELETE /users/me` (never returning `password`), `PATCH` duplicate email (409), and deleted user token returning `401` on all 3 `/users/me` endpoints
 
 ## In Progress
-- None (stopped after Phase 1 awaiting approval to start Phase 2, per approval amendment #4)
+- None (stopped after Phase 2 awaiting approval to start Phase 3)
 
 ## Pending
-- Phase 2: Backend Errors (DTOs, `class-validator`, global `ValidationPipe`, password rule >= 6 matching frontend, JWT guard, `GET`/`PATCH`/`DELETE /api/v1/users/me` without password, unit test mocks & new tests)
 - Phase 3: Connect Frontend (CORS env var, backend port 3001 / frontend 3000, `authService.ts` real API calls via `NEXT_PUBLIC_API_URL`, token storage/header/clear on logout or 401, form error display, disable admin login with clear message, require valid email at login and change only that label & placeholder; keep existing role selection in browser and list under limitations)
 - Phase 4: Verify (test every page & button in browser including mobile width, fix console errors/failed requests, list browser-only features)
 - Phase 5: Deploy to AWS (propose cheapest setup with estimated cost and await approval before creating any resource)
@@ -39,31 +45,41 @@
 - Windows PowerShell blocks `npm.ps1` due to execution policy; use `npm.cmd` / `npx.cmd`.
 - Default Windows `git` SSL backend (`schannel`) fails with `SEC_E_UNTRUSTED_ROOT`; clone used `-c http.sslBackend=openssl` without disabling `http.sslVerify`.
 - `.git/` writes are blocked in the standard sandbox and must run outside the sandbox.
-- During `npm.cmd --prefix backend ci`, `postinstall` ran `prisma skills sync || exit 0` and printed `Unknown command "skills"` (exited 0 due to `|| exit 0`). Not modified in Phase 1 per strict rule #1.
-- During `npm.cmd --prefix backend ci`, npm printed `install-scripts` warning for `@prisma/engines@7.10.1`, `bcrypt@6.0.0`, and `prisma@7.10.1` (not yet approved under `allowScripts`). Check in Phase 2 when running tests/runtime.
-- `npm audit` reported 2 vulnerabilities in frontend (1 moderate, 1 high) and 11 in backend (4 low, 1 moderate, 6 high); packages were not upgraded per strict rule #1.
+- `npm` prints `install-scripts` warnings for `@prisma/engines@7.10.1`, `bcrypt@6.0.0`, `prisma@7.10.1`, and `postinstall` prints `Unknown command "skills"` (exits 0); runtime `bcrypt` and `PrismaClient` both confirmed working against PostgreSQL.
+- `npm audit` vulnerabilities remain untouched (no `npm audit fix` run per instructions).
+- `backend/prisma7.config.ts` and `backend/prisma.config.ts` are duplicates (left untouched per strict rule #1).
 
-## Files Changed
-- `docs/PROMPT.md` (created)
-- `docs/PROGRESS.md` (created/updated)
-- `package.json` (merge conflict markers removed)
-- `package-lock.json` (merge conflict markers removed)
-- `tsconfig.json` (merge conflict markers removed; `"backend"` added to `exclude`)
-- `next.config.ts` (merge conflict markers removed)
-- `eslint.config.mjs` (merge conflict markers removed)
-- `postcss.config.mjs` (merge conflict markers removed)
+## Files Changed (Phase 2)
+- `backend/.env.example` (created)
+- `backend/package.json` & `backend/package-lock.json` (added `class-validator`, `class-transformer`)
+- `backend/src/main.ts` (added global `ValidationPipe`)
+- `backend/src/app.module.ts` (registered `UsersModule`)
+- `backend/src/auth/auth.module.ts` (registered `PassportModule`, `JwtStrategy`, `JwtAuthGuard`)
+- `backend/src/auth/auth.controller.ts` (switched to `RegisterDto` and `LoginDto`)
+- `backend/src/auth/dto/register.dto.ts` (created)
+- `backend/src/auth/dto/login.dto.ts` (created)
+- `backend/src/auth/jwt.strategy.ts` (created)
+- `backend/src/auth/jwt-auth.guard.ts` (created)
+- `backend/src/users/users.module.ts` (created)
+- `backend/src/users/users.controller.ts` (created)
+- `backend/src/users/users.service.ts` (created)
+- `backend/src/users/dto/update-me.dto.ts` (created)
+- `backend/src/auth/auth.controller.spec.ts` (fixed mocks + added tests)
+- `backend/src/auth/auth.service.spec.ts` (fixed mocks + added tests)
+- `backend/src/auth/dto/auth-dto.spec.ts` (created)
+- `backend/src/auth/jwt.strategy.spec.ts` (created)
+- `backend/src/users/users.controller.spec.ts` (created)
+- `backend/src/users/users.service.spec.ts` (created)
+- `docs/PROGRESS.md` (updated)
 
-## Run Commands
-- `git -c http.sslBackend=openssl clone https://github.com/hari1769/FITQORA.git .` (exit 0)
-- `git grep -n -E "^(<<<<<<<|=======|>>>>>>>)"` before fix (exit 0, 6 files found)
-- `git checkout -b fix/full-stack-stabilization` (exit 0)
-- `node -e "..."` (compare & resolve `package-lock.json`, exit 0, 6383 lines)
-- `git grep -n -E "^(<<<<<<<|=======|>>>>>>>)"` after fix (exit 1, 0 matches)
-- `npm.cmd ci` (exit 0)
-- `npm.cmd --prefix backend ci` (exit 0)
-- `npm.cmd run build` (exit 0)
+## Run Commands (Phase 2)
+- `npx.cmd prisma migrate status` (exit 0; after DB auth fixed, `fitqora` created & migration `20261222123240_create_user` applied -> `Database schema is up to date!`)
+- Baseline runtime HTTP script against `dist/main.js` (exit 0; register 201, dup 409, login 201, wrong pw 401, empty body 500/500)
+- `npm.cmd --prefix backend install class-validator class-transformer` (exit 0)
 - `npm.cmd --prefix backend run build` (exit 0)
-- `npx.cmd tsc --noEmit` (exit 0)
+- `npm.cmd --prefix backend test` (exit 0; 7/7 files, 32/32 tests)
+- `npm.cmd --prefix backend run lint` (exit 0; 0 warnings, 0 errors)
+- Phase 2 live HTTP verification script against `dist/main.js` (exit 0; 30/30 passed, 0 failures)
 
 ## Exact Next Step
-Wait for user approval of Phase 1 results, then begin Phase 2: Backend Errors (read remaining backend files, install `class-validator` and `class-transformer` in `backend/`, implement validation DTOs, global `ValidationPipe`, `JwtAuthGuard`, `/api/v1/users/me` GET/PATCH/DELETE, fix failing unit tests, add new unit tests, and create `backend/.env.example`).
+Wait for user approval of Phase 2 results, then start Phase 3: Connect Frontend (read remaining frontend files as needed, enable CORS from env var and default backend port to `3001`, add root `.env.example` with `NEXT_PUBLIC_API_URL`, wire `authService.ts`/`apiClient.ts`/`SessionContext.tsx` to real backend APIs, enforce valid email on login with only label/placeholder changed, disable admin login with clear message, keep role selection in browser and list under limitations, verify register/login/refresh/logout/wrong-password).
