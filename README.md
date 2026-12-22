@@ -1,1 +1,1 @@
-# fitqora-frontend2
+FITQORA
