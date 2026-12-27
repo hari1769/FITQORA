@@ -1,18 +1,23 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
+import type { Request } from 'express';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { extractTokenFromCookieHeader } from './auth-cookie.js';
 
 export interface JwtPayload {
   sub?: string;
   email?: string;
+  role?: UserRole | null;
 }
 
 export const SAFE_USER_SELECT = {
   id: true,
   name: true,
   email: true,
+  role: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -21,6 +26,7 @@ export interface SafeUser {
   id: string;
   name: string;
   email: string;
+  role: UserRole | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,7 +38,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly prisma: PrismaService,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        (req: Request) => extractTokenFromCookieHeader(req?.headers?.cookie),
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ]),
       ignoreExpiration: false,
       secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
     });

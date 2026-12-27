@@ -64,15 +64,28 @@
     - `npm.cmd --prefix backend run lint` (exit 0, 0 warnings, 0 errors on 34 files)
     - `npm.cmd --prefix backend test` (exit 0, 7/7 files, 32/32 tests)
   - Confirmed PostgreSQL contained `phase4_test@example.com` (confirming real backend API registration despite `webview_browser` hiding cross-origin `localhost:3001` fetches); deleted `phase4_test@example.com` and stopped both servers
-- Final Documentation
+- Final Documentation (initial Phases 1–4)
   - Created `docs/FINAL_DOCUMENTATION.md` covering sections 1–9 (marking Phase 5 AWS deployment and untested Phase 3 items clearly)
+- Phase A: Roles and Login Fix (on `fix/full-stack-stabilization`)
+  - Pre-check: ran `npx.cmd prisma migrate status` in `backend/` -> `Database schema is up to date!` (`20261222123240_create_user`)
+  - Updated `backend/prisma/schema.prisma`: added `UserRole` enum (`TRAINEE`, `TRAINER`, `BRAND`, `ADMIN`), nullable `User.role`, `TrainerProfile`, and `BrandProfile`; created and applied migration `20261227133756_add_roles_and_profiles` and regenerated Prisma Client (`2 migrations found`, `Database schema is up to date!`)
+  - Switched JWT transport strictly to `httpOnly` cookie (`fitqora_access_token`) via `backend/src/auth/auth-cookie.ts`, `AuthController` (`register`, `login`, `logout`, `getSession`), `JwtStrategy` (cookie + bearer extractor, `SAFE_USER_SELECT` with `role`), and CORS `credentials: true` in `backend/src/main.ts`
+  - Removed all `localStorage` and JSON `access_token` handling from `src/services/apiClient.ts`, `src/services/authService.ts`, `src/context/SessionContext.tsx`, and `src/components/layouts/PortalShell.tsx` (`credentials: "include"` + `POST /api/v1/auth/logout` + `GET /api/v1/auth/session` hydration)
+  - Added `PATCH /api/v1/users/me/role` (`UpdateRoleDto`, `UsersService.updateRole`): sets role once (`TRAINEE` / `TRAINER` / `BRAND`), returns `409 Conflict` on a second change unless user is `ADMIN`, and rejects non-admin `ADMIN` self-assignment with `403 Forbidden`
+  - Added `ProfilesModule` (`GET/POST /api/v1/trainers/profile(/me)` and `GET/POST /api/v1/brands/profile(/me)`) saving existing trainer and brand registration forms to PostgreSQL with role checks (`403` on wrong role)
+  - Updated `src/app/login/page.tsx` to redirect to `/${role}/dashboard` when `role` exists or `/role-selection` when `null`, updated `src/app/role-selection/page.tsx` to redirect users who already have a `role`, updated `src/app/trainer/register/page.tsx` & `src/app/brand/register/page.tsx` to save/hydrate DB profiles, and updated `src/components/shared/CredentialUploadView.tsx` header link
+  - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (41/41 pages), `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend run lint` (0 warnings/errors on 46 files), `npm.cmd --prefix backend test` (9/9 files, 50/50 tests passed)
+  - Verified 11/11 live HTTP API checks against `backend/dist/main.js` and PostgreSQL (`HttpOnly` cookie set/cleared, no `access_token` in JSON, duplicate email `409`, wrong password `401`, `GET /api/v1/users/me` with `role`, `PATCH /api/v1/users/me/role` `400`/`403`/`200`/`409`, trainer/brand DB profiles `403`/`201`/`200`, `GET /api/v1/auth/session`)
+  - Verified end-to-end across two separate `webview_browser` sessions (`1280x800`) with 0 console errors: Trainee/Trainer/Brand register -> role selection -> DB profile forms -> reload persistence -> `/role-selection` auto-redirect -> logout -> invalid login (`401`) -> duplicate email (`409`) -> fresh-browser re-login straight to role dashboard and DB-loaded forms; deleted all test accounts afterwards
 
 ## In Progress
-- Phase 5: Deploy to AWS — **awaiting user approval** of proposed setup and estimated cost before creating any resources (`aws-cli` not installed)
+- **Stopped after Phase A for user review** — awaiting admin email in `backend/.env` before starting Phase B (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), and `ANTHROPIC_API_KEY` before Phase C
 
 ## Pending
-- Phase 3 manual DevTools checks if desired (#4 `localStorage` read, #5 invalid stored token cleared, #7 submit disabled while request running)
-- Phase 5: Deploy to AWS (after user approves setup/cost and provides AWS credentials/CLI & domain)
+- Phase B: Admin Account (awaiting user to provide/set admin email in `backend/.env` and approve Phase B start)
+- Phase C: AI Helper (text and voice — awaiting user to add `ANTHROPIC_API_KEY` to `backend/.env`)
+- Phase D: Database and Deployment (RDS PostgreSQL cost estimate & approval before creating AWS resources)
+- Phase E: Verify and Document (`docs/FINAL_DOCUMENTATION.md` update)
 - Optional: push `fix/full-stack-stabilization` to `origin` after user confirms
 
 ## Known Errors / Notes
@@ -115,5 +128,28 @@
 - `npm.cmd --prefix backend run lint` (exit 0; 0 warnings, 0 errors)
 - Phase 2 live HTTP verification script against `dist/main.js` (exit 0; 30/30 passed, 0 failures)
 
+## Files Changed (Phase A)
+- `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261227133756_add_roles_and_profiles/migration.sql`, `backend/src/generated/prisma/*`
+- `backend/src/main.ts`, `backend/src/app.module.ts`, `backend/src/common/transforms.ts`
+- `backend/src/auth/auth-cookie.ts`, `backend/src/auth/auth.controller.ts`, `backend/src/auth/auth.service.ts`, `backend/src/auth/jwt.strategy.ts`
+- `backend/src/users/dto/update-role.dto.ts`, `backend/src/users/users.controller.ts`, `backend/src/users/users.service.ts`
+- `backend/src/profiles/*` (`profiles.module.ts`, `profiles.controller.ts`, `profiles.service.ts`, `dto/upsert-trainer-profile.dto.ts`, `dto/upsert-brand-profile.dto.ts`, specs)
+- `backend/src/auth/*.spec.ts`, `backend/src/users/*.spec.ts`
+- `src/services/apiClient.ts`, `src/services/authService.ts`, `src/services/trainerService.ts`, `src/services/brandService.ts`
+- `src/context/SessionContext.tsx`, `src/components/layouts/PortalShell.tsx`, `src/components/shared/CredentialUploadView.tsx`
+- `src/app/login/page.tsx`, `src/app/role-selection/page.tsx`, `src/app/trainer/register/page.tsx`, `src/app/brand/register/page.tsx`
+- `docs/PROGRESS.md`
+
+## Run Commands (Phase A)
+- `npx.cmd prisma migrate status` (pre-check: exit 0, `Database schema is up to date!`)
+- `npx.cmd prisma migrate dev --name add_roles_and_profiles` & `npx.cmd prisma generate` (exit 0; `2 migrations found`, `Database schema is up to date!`)
+- `npx.cmd tsc --noEmit` (exit 0)
+- `npm.cmd run lint` (exit 0, 0 warnings/errors)
+- `npm.cmd run build` (exit 0, 41/41 pages)
+- `npm.cmd --prefix backend run build` (exit 0)
+- `npm.cmd --prefix backend run lint` (exit 0, 0 warnings/errors on 46 files)
+- `npm.cmd --prefix backend test` (exit 0, 9/9 files, 50/50 tests)
+- `verify-phase-a.mjs` against `dist/main.js` (exit 0, 11/11 passed)
+
 ## Exact Next Step
-Await user approval of the Phase 5 AWS deployment proposal (~$22.50–$25.50/mo using Lightsail Linux + Lightsail Managed PostgreSQL + Caddy/HTTPS), AWS CLI setup/credentials, and domain info before creating any resources. Also confirm if you want `fix/full-stack-stabilization` pushed to `origin`.
+Await user review of Phase A and user-supplied admin email / `backend/.env` setup before starting Phase B.

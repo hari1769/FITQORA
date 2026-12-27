@@ -12,11 +12,50 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  TRAINEE
+  TRAINER
+  BRAND
+  ADMIN
+}
+
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String          @id @default(uuid())
+  name           String
+  email          String          @unique
+  password       String
+  role           UserRole?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  trainerProfile TrainerProfile?
+  brandProfile   BrandProfile?
+}
+
+model TrainerProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName           String
+  email              String
+  phone              String
+  specialization     String
+  hourlyRateInr      Int      @default(0)
+  bio                String   @default("")
+  verificationStatus String   @default("pending")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model BrandProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName       String
+  businessEmail      String
+  phone              String
+  category           String
+  gstNumber          String?
+  verificationStatus String   @default("pending")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }

@@ -40,9 +40,9 @@ export function PortalShell({
     ? `${currentUser.firstName[0] ?? ""}${currentUser.lastName?.[0] ?? ""}`.toUpperCase()
     : "FQ";
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     const wasAdmin = currentUser?.role === "admin";
-    logout();
+    await logout();
     router.push(wasAdmin ? "/admin/login" : "/login");
   };
 

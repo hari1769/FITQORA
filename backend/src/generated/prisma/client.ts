@@ -46,3 +46,13 @@ export { Prisma }
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model TrainerProfile
+ * 
+ */
+export type TrainerProfile = Prisma.TrainerProfileModel
+/**
+ * Model BrandProfile
+ * 
+ */
+export type BrandProfile = Prisma.BrandProfileModel

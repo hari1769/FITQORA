@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Award, Store, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -47,11 +47,16 @@ export default function RoleSelectionPage() {
   const [selected, setSelected] = useState<PublicRole>("trainee");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (!isHydrated) return;
     if (!currentUser) {
       router.replace("/login");
+      return;
+    }
+    if (currentUser.role && !submittingRef.current) {
+      router.replace(`/${currentUser.role}/dashboard`);
     }
   }, [currentUser, isHydrated, router]);
 
@@ -61,10 +66,12 @@ export default function RoleSelectionPage() {
   const handleContinue = async () => {
     setError(null);
     setLoading(true);
+    submittingRef.current = true;
     const res = await selectRole(selected);
     setLoading(false);
 
     if (!res.ok) {
+      submittingRef.current = false;
       setError(res.error || "Unable to continue.");
       return;
     }
@@ -77,6 +84,19 @@ export default function RoleSelectionPage() {
       router.push("/brand/register");
     }
   };
+
+  if (!isHydrated || !currentUser || (currentUser.role && !submittingRef.current)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#080B16] p-6">
+        <div className="w-full max-w-sm rounded-2xl border border-[#3B3238] bg-[#29232A] p-6 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#4A3E44] border-t-[#FF8A00]" />
+          <p className="mt-3 text-xs font-medium text-[#B8B0A8]">
+            Verifying portal session...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#080B16]">

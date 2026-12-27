@@ -15,6 +15,7 @@ describe('AuthService', () => {
   };
   let jwtService: {
     sign: ReturnType<typeof vi.fn>;
+    verifyAsync: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -26,6 +27,7 @@ describe('AuthService', () => {
     };
     jwtService = {
       sign: vi.fn().mockReturnValue('signed-jwt'),
+      verifyAsync: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -43,7 +45,7 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
-  it('registers a new user with a hashed password and omits password in response', async () => {
+  it('registers a new user with a hashed password, null role, and omits password in response', async () => {
     prisma.user.findUnique.mockResolvedValue(null);
     prisma.user.create.mockImplementation(
       ({ data }: { data: { name: string; email: string; password: string } }) =>
@@ -51,6 +53,7 @@ describe('AuthService', () => {
           id: 'user-1',
           name: data.name,
           email: data.email,
+          role: null,
           password: data.password,
         }),
     );
@@ -63,7 +66,12 @@ describe('AuthService', () => {
 
     expect(result).toEqual({
       message: 'Registration successful',
-      user: { id: 'user-1', name: 'Alice', email: 'alice@example.com' },
+      user: {
+        id: 'user-1',
+        name: 'Alice',
+        email: 'alice@example.com',
+        role: null,
+      },
       access_token: 'signed-jwt',
     });
     expect(result.user).not.toHaveProperty('password');
@@ -89,12 +97,13 @@ describe('AuthService', () => {
     expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
-  it('logs in with valid credentials and returns access_token', async () => {
+  it('logs in with valid credentials and returns role and access_token', async () => {
     const hashedPassword = await bcrypt.hash('secret123', 4);
     prisma.user.findUnique.mockResolvedValue({
       id: 'user-1',
       name: 'Alice',
       email: 'alice@example.com',
+      role: 'TRAINEE',
       password: hashedPassword,
     });
 
@@ -102,11 +111,19 @@ describe('AuthService', () => {
 
     expect(result).toEqual({
       message: 'Login successful',
+      role: 'TRAINEE',
+      user: {
+        id: 'user-1',
+        name: 'Alice',
+        email: 'alice@example.com',
+        role: 'TRAINEE',
+      },
       access_token: 'signed-jwt',
     });
     expect(jwtService.sign).toHaveBeenCalledWith({
       sub: 'user-1',
       email: 'alice@example.com',
+      role: 'TRAINEE',
     });
   });
 
@@ -116,6 +133,7 @@ describe('AuthService', () => {
       id: 'user-1',
       name: 'Alice',
       email: 'alice@example.com',
+      role: null,
       password: hashedPassword,
     });
 
@@ -130,5 +148,36 @@ describe('AuthService', () => {
     await expect(
       service.login('missing@example.com', 'secret123'),
     ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('returns unauthenticated on getSession when token is missing or invalid', async () => {
+    await expect(service.getSession(null)).resolves.toEqual({
+      authenticated: false,
+      user: null,
+    });
+
+    jwtService.verifyAsync.mockRejectedValueOnce(new Error('bad token'));
+    await expect(service.getSession('bad')).resolves.toEqual({
+      authenticated: false,
+      user: null,
+    });
+  });
+
+  it('returns authenticated safe user on getSession when token is valid', async () => {
+    const safeUser = {
+      id: 'user-1',
+      name: 'Alice',
+      email: 'alice@example.com',
+      role: 'TRAINEE',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    jwtService.verifyAsync.mockResolvedValueOnce({ sub: 'user-1' });
+    prisma.user.findUnique.mockResolvedValueOnce(safeUser);
+
+    await expect(service.getSession('good-token')).resolves.toEqual({
+      authenticated: true,
+      user: safeUser,
+    });
   });
 });

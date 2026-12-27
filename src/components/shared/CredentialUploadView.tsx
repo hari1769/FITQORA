@@ -179,7 +179,11 @@ export function CredentialUploadView({ role, inPortal = false }: CredentialUploa
 
   return (
     <div className="flex min-h-screen flex-col bg-[#080B16]">
-      <OnboardingHeader promptText="Need to switch role?" actionLabel="Select role" actionHref="/role-selection" />
+      <OnboardingHeader
+        promptText="Return to workspace?"
+        actionLabel="Dashboard"
+        actionHref={role === "brand" ? "/brand/dashboard" : "/trainer/dashboard"}
+      />
       <main className="flex-1 px-6 py-10">{content}</main>
     </div>
   );

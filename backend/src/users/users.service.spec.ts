@@ -1,13 +1,16 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   UnauthorizedException,
   ValidationPipe,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SAFE_USER_SELECT } from '../auth/jwt.strategy.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UpdateMeDto } from './dto/update-me.dto.js';
+import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
@@ -16,6 +19,7 @@ describe('UsersService', () => {
     user: {
       findUnique: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
+      updateMany: ReturnType<typeof vi.fn>;
       delete: ReturnType<typeof vi.fn>;
     };
   };
@@ -24,6 +28,7 @@ describe('UsersService', () => {
     id: 'u1',
     name: 'Alice',
     email: 'alice@example.com',
+    role: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -33,6 +38,7 @@ describe('UsersService', () => {
       user: {
         findUnique: vi.fn(),
         update: vi.fn(),
+        updateMany: vi.fn(),
         delete: vi.fn(),
       },
     };
@@ -126,6 +132,67 @@ describe('UsersService', () => {
     );
   });
 
+  it('sets role once when user role is null', async () => {
+    const withRole = { ...safeUser, role: UserRole.TRAINER };
+    prisma.user.findUnique
+      .mockResolvedValueOnce({ id: 'u1', role: null })
+      .mockResolvedValueOnce(withRole);
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(service.updateRole('u1', UserRole.TRAINER)).resolves.toEqual(
+      withRole,
+    );
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1', role: null },
+      data: { role: UserRole.TRAINER },
+    });
+  });
+
+  it('returns ConflictException (409) on a second role change for non-admin users', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      role: UserRole.TRAINEE,
+    });
+
+    await expect(service.updateRole('u1', UserRole.BRAND)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('returns ConflictException (409) on concurrent second role update when updateMany matches 0 rows', async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce({ id: 'u1', role: null })
+      .mockResolvedValueOnce({ id: 'u1' });
+    prisma.user.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.updateRole('u1', UserRole.TRAINEE)).rejects.toThrow(
+      ConflictException,
+    );
+  });
+
+  it('rejects self-assignment to ADMIN with ForbiddenException (403)', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', role: null });
+
+    await expect(service.updateRole('u1', UserRole.ADMIN)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('allows an existing ADMIN user to update role without 409', async () => {
+    const adminUpdated = { ...safeUser, role: UserRole.TRAINEE };
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      role: UserRole.ADMIN,
+    });
+    prisma.user.update.mockResolvedValue(adminUpdated);
+
+    await expect(service.updateRole('u1', UserRole.TRAINEE)).resolves.toEqual(
+      adminUpdated,
+    );
+  });
+
   it('deletes the current user without returning password and returns 401 on P2025', async () => {
     prisma.user.delete.mockResolvedValueOnce(safeUser);
 
@@ -146,7 +213,7 @@ describe('UsersService', () => {
     );
   });
 
-  it('rejects disallowed fields like password or role in UpdateMeDto via ValidationPipe', async () => {
+  it('rejects disallowed fields and invalid roles in DTOs via ValidationPipe', async () => {
     const pipe = new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -171,6 +238,13 @@ describe('UsersService', () => {
       pipe.transform(
         { email: 'bad-email' },
         { type: 'body', metatype: UpdateMeDto },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      pipe.transform(
+        { role: 'INVALID' },
+        { type: 'body', metatype: UpdateRoleDto },
       ),
     ).rejects.toThrow(BadRequestException);
   });

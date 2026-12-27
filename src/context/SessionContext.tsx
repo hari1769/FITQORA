@@ -17,7 +17,7 @@ import {
   VerificationStatus,
 } from "@/types";
 import { authService, AdminLoginPayload, LoginPayload, RegisterPayload } from "@/services/authService";
-import { getStoredToken, setUnauthorizedHandler } from "@/services/apiClient";
+import { setUnauthorizedHandler } from "@/services/apiClient";
 import { brandService, BrandRegistrationInput } from "@/services/brandService";
 import { productService, CreateProductInput } from "@/services/productService";
 import { trainerService, TrainerRegistrationInput } from "@/services/trainerService";
@@ -66,8 +66,8 @@ interface SessionContextValue extends FitqoraStoreState {
   login: (payload: LoginPayload) => Promise<{ ok: boolean; error?: string; user?: SessionUser }>;
   register: (payload: RegisterPayload) => Promise<{ ok: boolean; error?: string; user?: SessionUser }>;
   loginAdmin: (payload: AdminLoginPayload) => Promise<{ ok: boolean; error?: string; user?: SessionUser }>;
-  selectRole: (role: PublicRole) => Promise<{ ok: boolean; error?: string }>;
-  logout: () => void;
+  selectRole: (role: PublicRole) => Promise<{ ok: boolean; error?: string; user?: SessionUser }>;
+  logout: () => Promise<void>;
   updateProfile: (
     updates: Pick<SessionUser, "firstName" | "lastName" | "email" | "phone" | "fitnessGoal">
   ) => Promise<{ ok: boolean; error?: string }>;
@@ -138,34 +138,50 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         parsed = {};
       }
 
-      const token = getStoredToken();
-      if (!token) {
-        if (active) {
-          setState({ ...EMPTY_STATE, ...parsed, currentUser: null });
-          setIsHydrated(true);
-        }
+      const meRes = await authService.getSession();
+      if (!active) return;
+
+      if (!meRes.ok || !meRes.data) {
+        setState({ ...EMPTY_STATE, ...parsed, currentUser: null });
+        setIsHydrated(true);
         return;
       }
 
-      const meRes = await authService.getMe(parsed.currentUser?.rememberMe ?? true);
-      if (!active) return;
+      const authedUser = meRes.data;
+      let nextTrainers = parsed.trainers ?? [];
+      let nextBrands = parsed.brands ?? [];
 
-      if (meRes.ok && meRes.data) {
-        const preservedRole =
-          parsed.currentUser && parsed.currentUser.id === meRes.data.id
-            ? parsed.currentUser.role
-            : null;
-        setState({
-          ...EMPTY_STATE,
-          ...parsed,
-          currentUser: {
-            ...meRes.data,
-            role: preservedRole,
-          },
-        });
-      } else {
-        setState({ ...EMPTY_STATE, ...parsed, currentUser: null });
+      if (authedUser.role === "trainer") {
+        const existingCreds =
+          nextTrainers.find((t) => t.userId === authedUser.id)?.credentials ?? [];
+        const profileRes = await trainerService.getMyProfile(existingCreds);
+        if (!active) return;
+        if (profileRes.ok && profileRes.data) {
+          nextTrainers = [
+            ...nextTrainers.filter((t) => t.userId !== authedUser.id),
+            profileRes.data,
+          ];
+        }
+      } else if (authedUser.role === "brand") {
+        const existingCreds =
+          nextBrands.find((b) => b.userId === authedUser.id)?.credentials ?? [];
+        const profileRes = await brandService.getMyProfile(existingCreds);
+        if (!active) return;
+        if (profileRes.ok && profileRes.data) {
+          nextBrands = [
+            ...nextBrands.filter((b) => b.userId !== authedUser.id),
+            profileRes.data,
+          ];
+        }
       }
+
+      setState({
+        ...EMPTY_STATE,
+        ...parsed,
+        currentUser: authedUser,
+        trainers: nextTrainers,
+        brands: nextBrands,
+      });
       setIsHydrated(true);
     }
 
@@ -180,7 +196,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (!isHydrated) return;
     const timer = window.setTimeout(() => {
       try {
-        window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(state));
+        window.sessionStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify({ ...state, currentUser: null })
+        );
       } catch {
         // Ignore storage quota issues
       }
@@ -192,10 +211,35 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const res = await authService.loginUser(payload);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     const newUser = res.data;
+
+    let loadedTrainer: TrainerProfile | null = null;
+    let loadedBrand: BrandProfile | null = null;
+
+    if (newUser.role === "trainer") {
+      const profileRes = await trainerService.getMyProfile();
+      if (profileRes.ok && profileRes.data) {
+        loadedTrainer = profileRes.data;
+      }
+    } else if (newUser.role === "brand") {
+      const profileRes = await brandService.getMyProfile();
+      if (profileRes.ok && profileRes.data) {
+        loadedBrand = profileRes.data;
+      }
+    }
+
     setState((prev) => ({
       ...prev,
       currentUser: newUser,
-      registeredUsers: [...prev.registeredUsers, newUser],
+      registeredUsers: [
+        ...prev.registeredUsers.filter((u) => u.id !== newUser.id),
+        newUser,
+      ],
+      trainers: loadedTrainer
+        ? [...prev.trainers.filter((t) => t.userId !== newUser.id), loadedTrainer]
+        : prev.trainers,
+      brands: loadedBrand
+        ? [...prev.brands.filter((b) => b.userId !== newUser.id), loadedBrand]
+        : prev.brands,
     }));
     return { ok: true, user: newUser };
   }, []);
@@ -207,7 +251,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       currentUser: newUser,
-      registeredUsers: [...prev.registeredUsers, newUser],
+      registeredUsers: [
+        ...prev.registeredUsers.filter((u) => u.id !== newUser.id),
+        newUser,
+      ],
     }));
     return { ok: true, user: newUser };
   }, []);
@@ -228,9 +275,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (!state.currentUser) {
         return { ok: false, error: "Please log in or create an account first." };
       }
-      const res = await authService.assignRole(state.currentUser, role);
+      const res = await authService.assignRole(role);
       if (!res.ok || !res.data) return { ok: false, error: res.error };
-      const updatedUser = res.data;
+      const updatedUser: SessionUser = {
+        ...state.currentUser,
+        ...res.data,
+        role: res.data.role,
+      };
       setState((prev) => ({
         ...prev,
         currentUser: updatedUser,
@@ -238,17 +289,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           u.id === updatedUser.id ? updatedUser : u
         ),
       }));
-      return { ok: true };
+      return { ok: true, user: updatedUser };
     },
     [state.currentUser]
   );
 
-  const logout = useCallback(() => {
-    authService.logoutUser();
-    setState((prev) => ({
-      ...prev,
-      currentUser: null,
-    }));
+  const logout = useCallback(async () => {
+    try {
+      await authService.logoutUser();
+    } finally {
+      setState((prev) => ({
+        ...prev,
+        currentUser: null,
+      }));
+    }
   }, []);
 
   const updateProfile = useCallback(
@@ -273,8 +327,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const registerTrainerProfile = useCallback(
     async (input: Omit<TrainerRegistrationInput, "userId">) => {
-      const userId = state.currentUser?.id ?? `usr_${Date.now()}`;
-      const res = await trainerService.createDraftProfile({ ...input, userId });
+      if (!state.currentUser) {
+        return { ok: false, error: "Please log in before saving your trainer profile." };
+      }
+      const userId = state.currentUser.id;
+      const existingCreds =
+        state.trainers.find((t) => t.userId === userId)?.credentials ?? [];
+      const res = await trainerService.saveProfile(input, existingCreds);
       if (!res.ok || !res.data) return { ok: false, error: res.error };
       const created = res.data;
       setState((prev) => ({
@@ -282,35 +341,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         currentUser: prev.currentUser
           ? {
               ...prev.currentUser,
-              fullName: created.fullName,
-              email: created.email,
               phone: created.phone,
-              role: "trainer",
             }
-          : {
-              id: userId,
-              fullName: created.fullName,
-              firstName: created.fullName.split(" ")[0] || "Trainer",
-              lastName: created.fullName.split(" ").slice(1).join(" "),
-              email: created.email,
-              phone: created.phone,
-              role: "trainer",
-              rememberMe: true,
-              onboardingCompleted: false,
-              verificationStatus: "pending",
-              createdAt: created.submittedAt,
-            },
+          : null,
         trainers: [...prev.trainers.filter((t) => t.userId !== userId), created],
       }));
       return { ok: true };
     },
-    [state.currentUser]
+    [state.currentUser, state.trainers]
   );
 
   const registerBrandProfile = useCallback(
     async (input: Omit<BrandRegistrationInput, "userId">) => {
-      const userId = state.currentUser?.id ?? `usr_${Date.now()}`;
-      const res = await brandService.createDraftProfile({ ...input, userId });
+      if (!state.currentUser) {
+        return { ok: false, error: "Please log in before saving your brand profile." };
+      }
+      const userId = state.currentUser.id;
+      const existingCreds =
+        state.brands.find((b) => b.userId === userId)?.credentials ?? [];
+      const res = await brandService.saveProfile(input, existingCreds);
       if (!res.ok || !res.data) return { ok: false, error: res.error };
       const created = res.data;
       setState((prev) => ({
@@ -318,29 +367,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         currentUser: prev.currentUser
           ? {
               ...prev.currentUser,
-              fullName: created.businessName,
-              email: created.businessEmail,
               phone: created.phone,
-              role: "brand",
             }
-          : {
-              id: userId,
-              fullName: created.businessName,
-              firstName: created.businessName,
-              lastName: "",
-              email: created.businessEmail,
-              phone: created.phone,
-              role: "brand",
-              rememberMe: true,
-              onboardingCompleted: false,
-              verificationStatus: "pending",
-              createdAt: created.submittedAt,
-            },
+          : null,
         brands: [...prev.brands.filter((b) => b.userId !== userId), created],
       }));
       return { ok: true };
     },
-    [state.currentUser]
+    [state.currentUser, state.brands]
   );
 
   const submitCredentials = useCallback(

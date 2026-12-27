@@ -43,7 +43,11 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/role-selection");
+    if (res.user?.role) {
+      router.push(`/${res.user.role}/dashboard`);
+    } else {
+      router.push("/role-selection");
+    }
   };
 
   return (

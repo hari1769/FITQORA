@@ -1,7 +1,5 @@
 import { ApiResponse } from "@/types";
 
-const TOKEN_STORAGE_KEY = "fitqora_access_token";
-
 export interface RequestConfig {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
@@ -24,33 +22,6 @@ export function getApiBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
 }
 
-export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setStoredToken(token: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } catch {
-    // Ignore storage quota or access errors
-  }
-}
-
-export function clearStoredToken(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  } catch {
-    // Ignore storage access errors
-  }
-}
-
 function extractErrorMessage(payload: unknown, fallback: string): string {
   if (typeof payload === "object" && payload !== null && "message" in payload) {
     const msg = (payload as { message?: unknown }).message;
@@ -66,7 +37,8 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
 
 /**
  * REST API transport.
- * Auth calls use NEXT_PUBLIC_API_URL; browser-only preview modules continue using executeLocal.
+ * Auth uses httpOnly cookies sent automatically via credentials: "include".
+ * Browser-only preview modules continue using executeLocal.
  */
 export interface RestTransport {
   isConfigured: () => boolean;
@@ -101,22 +73,13 @@ export const restClient: RestTransport = {
       headers["Content-Type"] = "application/json";
     }
 
-    if (config.auth) {
-      const token = getStoredToken();
-      if (!token) {
-        clearStoredToken();
-        unauthorizedHandler?.();
-        return { ok: false, status: 401, error: "Authentication required." };
-      }
-      headers.Authorization = `Bearer ${token}`;
-    }
-
     let response: Response;
     try {
       response = await fetch(`${baseUrl}${config.path}`, {
         method: config.method,
         headers,
         body: config.body !== undefined ? JSON.stringify(config.body) : undefined,
+        credentials: "include",
       });
     } catch {
       return {
@@ -137,7 +100,6 @@ export const restClient: RestTransport = {
 
     if (!response.ok) {
       if (config.auth && response.status === 401) {
-        clearStoredToken();
         unauthorizedHandler?.();
       }
       return {

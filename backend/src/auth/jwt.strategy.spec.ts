@@ -1,6 +1,10 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  AUTH_COOKIE_NAME,
+  extractTokenFromCookieHeader,
+} from './auth-cookie.js';
 import { JwtStrategy, SAFE_USER_SELECT } from './jwt.strategy.js';
 
 describe('JwtStrategy', () => {
@@ -28,11 +32,12 @@ describe('JwtStrategy', () => {
     );
   });
 
-  it('returns the safe user when the user exists', async () => {
+  it('returns the safe user including role when the user exists', async () => {
     const safeUser = {
       id: 'u1',
       name: 'Alice',
       email: 'alice@example.com',
+      role: 'TRAINEE',
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -60,5 +65,15 @@ describe('JwtStrategy', () => {
       strategy.validate({ email: 'alice@example.com' }),
     ).rejects.toThrow(UnauthorizedException);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('extracts JWT from Cookie header and returns null when absent', () => {
+    expect(
+      extractTokenFromCookieHeader(
+        `other=123; ${AUTH_COOKIE_NAME}=jwt.token.here; theme=dark`,
+      ),
+    ).toBe('jwt.token.here');
+    expect(extractTokenFromCookieHeader('other=123')).toBeNull();
+    expect(extractTokenFromCookieHeader(undefined)).toBeNull();
   });
 });
