@@ -1,23 +1,55 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { HeroVisual } from "@/components/common/HeroVisual";
-import { PreviewNotice } from "@/components/common/PreviewNotice";
 import { Button } from "@/components/ui/Button";
 import { InputField } from "@/components/ui/InputField";
-import { ADMIN_LOGIN_DISABLED_MESSAGE } from "@/services/authService";
+import { useSession } from "@/context/SessionContext";
+import { validateEmail, validatePassword } from "@/utils/validation";
 
 export default function AdminLoginPage() {
-  const [username, setUsername] = useState("");
+  const router = useRouter();
+  const { currentUser, isHydrated, loginAdmin } = useSession();
+
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isHydrated && currentUser?.role === "admin") {
+      router.replace("/admin/dashboard");
+    }
+  }, [currentUser, isHydrated, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setServerError(ADMIN_LOGIN_DISABLED_MESSAGE);
+    setServerError(null);
+
+    const emailErr = validateEmail(email);
+    const pwErr = validatePassword(password);
+
+    if (emailErr || pwErr) {
+      setErrors({ email: emailErr ?? undefined, password: pwErr ?? undefined });
+      return;
+    }
+
+    setErrors({});
+    setLoading(true);
+    const res = await loginAdmin({ email, password, rememberMe });
+    setLoading(false);
+
+    if (!res.ok) {
+      setServerError(res.error || "Unable to sign in.");
+      return;
+    }
+
+    router.push("/admin/dashboard");
   };
 
   return (
@@ -52,18 +84,15 @@ export default function AdminLoginPage() {
             Sign in with your verified administrator credentials.
           </p>
 
-          <div className="mt-5">
-            <PreviewNotice message={ADMIN_LOGIN_DISABLED_MESSAGE} />
-          </div>
-
           <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
             <InputField
-              label="Username"
-              placeholder="Enter admin username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              disabled
-              autoComplete="username"
+              label="Email"
+              type="email"
+              placeholder="Enter admin email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={errors.email}
+              autoComplete="email"
             />
 
             <InputField
@@ -72,16 +101,15 @@ export default function AdminLoginPage() {
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              disabled
+              error={errors.password}
               autoComplete="current-password"
             />
 
-            <label className="inline-flex cursor-not-allowed items-center gap-2 text-xs text-[#B8B0A8]/60">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#B8B0A8]">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                disabled
                 className="h-3.5 w-3.5 rounded border-[#FFF5E8]/20 bg-[#392F30] accent-[#FF8A00]"
               />
               Keep me signed in
@@ -93,7 +121,7 @@ export default function AdminLoginPage() {
               </p>
             )}
 
-            <Button type="submit" fullWidth size="lg" disabled>
+            <Button type="submit" fullWidth size="lg" loading={loading}>
               Secure login
               <ArrowRight className="h-4 w-4" />
             </Button>

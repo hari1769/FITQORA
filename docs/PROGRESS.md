@@ -77,14 +77,27 @@
   - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (41/41 pages), `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend run lint` (0 warnings/errors on 46 files), `npm.cmd --prefix backend test` (9/9 files, 50/50 tests passed)
   - Verified 11/11 live HTTP API checks against `backend/dist/main.js` and PostgreSQL (`HttpOnly` cookie set/cleared, no `access_token` in JSON, duplicate email `409`, wrong password `401`, `GET /api/v1/users/me` with `role`, `PATCH /api/v1/users/me/role` `400`/`403`/`200`/`409`, trainer/brand DB profiles `403`/`201`/`200`, `GET /api/v1/auth/session`)
   - Verified end-to-end across two separate `webview_browser` sessions (`1280x800`) with 0 console errors: Trainee/Trainer/Brand register -> role selection -> DB profile forms -> reload persistence -> `/role-selection` auto-redirect -> logout -> invalid login (`401`) -> duplicate email (`409`) -> fresh-browser re-login straight to role dashboard and DB-loaded forms; deleted all test accounts afterwards
+- Phase B: Admin Account
+  - Added idempotent admin seed script `backend/src/prisma/seed.ts` (`seedAdmin` + `runSeed`) reading `ADMIN_EMAIL` and `ADMIN_PASSWORD`, hashing with `bcrypt` (10 rounds), creating `ADMIN` once, leaving existing `ADMIN` accounts untouched (never overwriting), and failing safely if `ADMIN_EMAIL` belongs to a non-admin user; added `"seed": "node dist/prisma/seed.js"` to `backend/package.json` and `ADMIN_EMAIL`/`ADMIN_PASSWORD` variable names to `backend/.env.example` (never auto-run on deploy)
+  - Added `@Roles` (`backend/src/auth/roles.decorator.ts`) and `RolesGuard` (`backend/src/auth/roles.guard.ts`), exported `RolesGuard` from `AuthModule`
+  - Added `AdminModule` (`backend/src/admin/admin.module.ts`, `admin.controller.ts`, `admin.service.ts`) protected by `JwtAuthGuard + RolesGuard + @Roles(UserRole.ADMIN)` (`401` unauthenticated, `403` non-admin), exposing `GET /api/v1/admin/overview` and `GET /api/v1/admin/users` (using `SAFE_USER_SELECT`, never returning passwords)
+  - Added Next.js server-side middleware `src/middleware.ts` matching `/admin` and `/admin/:path*` (excluding `/admin/login`), validating `fitqora_access_token` against backend `GET /api/v1/auth/session` and redirecting unauthenticated or non-`ADMIN` requests to `/admin/login` before the page shell loads
+  - Re-enabled `src/app/admin/login/page.tsx` and updated `authService.loginAdmin` (`src/services/authService.ts`) & `SessionContext.tsx` to use `POST /api/v1/auth/login` + `GET /api/v1/users/me`, verifying role `admin` (immediately calling `POST /api/v1/auth/logout` to clear cookie on non-admin login attempts)
+  - Wired `src/services/adminService.ts`, `src/app/admin/(portal)/dashboard/page.tsx`, and `src/app/admin/(portal)/users/page.tsx` to `/api/v1/admin/overview` and `/api/v1/admin/users`
+  - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (41/41 pages + `ƒ Middleware 34.3 kB`), `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend run lint` (0 warnings/errors on 56 files), `npm.cmd --prefix backend test` (13/13 files, 68/68 tests passed)
+  - Ran `npm.cmd --prefix backend run seed` twice against local PostgreSQL (`Admin account created.` then `Admin account already exists; leaving unchanged.`)
+  - Verified `14/14` live HTTP + Next.js middleware checks (`verify-phase-b.mjs`): seed idempotency & non-admin conflict rejection, `401` unauthenticated & `403` trainee on `/api/v1/admin/*`, `409` duplicate email, `401` wrong password, `HttpOnly` cookie, `PATCH /api/v1/users/me/role`, `307` middleware redirects before shell load for unauthenticated/trainee on `/admin*`, `200` seeded admin login + `/api/v1/admin/*` + `/admin/dashboard` + `/admin/users`
+  - Verified `webview_browser` end-to-end across desktop (`1280x800`) and mobile (`375x812`) with 0 console errors and 0 horizontal overflow: unauthenticated `/admin/dashboard` redirect, `/admin/login` validation & `401`, trainee register/role-selection -> trainee `/admin/*` middleware redirect & `"Administrator access required."` rejection on `/admin/login`, synthetic admin login -> `/admin/dashboard` -> `/admin/users` -> mobile drawer -> logout; cleaned up synthetic browser test accounts afterwards
 
 ## In Progress
-- **Stopped after Phase A for user review** — awaiting admin email in `backend/.env` before starting Phase B (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), and `ANTHROPIC_API_KEY` before Phase C
+- **Stopped after Phase B for user review** — awaiting user approval of Phase C plan before starting Phase C
 
 ## Pending
-- Phase B: Admin Account (awaiting user to provide/set admin email in `backend/.env` and approve Phase B start)
-- Phase C: AI Helper (text and voice — awaiting user to add `ANTHROPIC_API_KEY` to `backend/.env`)
-- Phase D: Database and Deployment (RDS PostgreSQL cost estimate & approval before creating AWS resources)
+- Phase C: AI Helper (text and voice — `ANTHROPIC_API_KEY` not yet set in `backend/.env`, `503` missing-key handling included)
+- Phase F: Google Sign-In
+- Phase G: Login Log and Google Sheet
+- Phase H: Navigation and User Experience
+- Phase D: Render Deployment
 - Phase E: Verify and Document (`docs/FINAL_DOCUMENTATION.md` update)
 - Optional: push `fix/full-stack-stabilization` to `origin` after user confirms
 
@@ -151,5 +164,40 @@
 - `npm.cmd --prefix backend test` (exit 0, 9/9 files, 50/50 tests)
 - `verify-phase-a.mjs` against `dist/main.js` (exit 0, 11/11 passed)
 
+## Files Changed (Phase B)
+- `backend/.env.example`
+- `backend/package.json`
+- `backend/src/app.module.ts`
+- `backend/src/auth/auth.module.ts`
+- `backend/src/auth/roles.decorator.ts` (created)
+- `backend/src/auth/roles.guard.ts` (created)
+- `backend/src/auth/roles.guard.spec.ts` (created)
+- `backend/src/admin/admin.module.ts` (created)
+- `backend/src/admin/admin.controller.ts` (created)
+- `backend/src/admin/admin.controller.spec.ts` (created)
+- `backend/src/admin/admin.service.ts` (created)
+- `backend/src/admin/admin.service.spec.ts` (created)
+- `backend/src/prisma/seed.ts` (created)
+- `backend/src/prisma/seed.spec.ts` (created)
+- `src/middleware.ts` (created)
+- `src/services/authService.ts`
+- `src/services/adminService.ts`
+- `src/context/SessionContext.tsx`
+- `src/app/admin/login/page.tsx`
+- `src/app/admin/(portal)/dashboard/page.tsx`
+- `src/app/admin/(portal)/users/page.tsx`
+- `docs/PROGRESS.md`
+
+## Run Commands (Phase B)
+- `npx.cmd tsc --noEmit` (exit 0)
+- `npm.cmd run lint` (exit 0, 0 warnings/errors)
+- `npm.cmd run build` (exit 0, 41/41 pages, `ƒ Middleware 34.3 kB`)
+- `npm.cmd --prefix backend run build` (exit 0)
+- `npm.cmd --prefix backend run lint` (exit 0, 0 warnings/errors on 56 files)
+- `npm.cmd --prefix backend test` (exit 0, 13/13 files, 68/68 tests)
+- `npm.cmd --prefix backend run seed` (run twice: exit 0 both times; created then skipped)
+- `verify-phase-b.mjs` against `backend/dist/main.js` & `next start -p 3000` (exit 0, 14/14 passed)
+- `webview_browser` Phase B E2E check at `1280x800` & `375x812` (exit 0, all steps passed, 0 console errors)
+
 ## Exact Next Step
-Await user review of Phase A and user-supplied admin email / `backend/.env` setup before starting Phase B.
+Present Phase C plan for user approval before starting Phase C (AI Helper).

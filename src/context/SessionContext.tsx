@@ -261,7 +261,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const loginAdmin = useCallback(async (payload: AdminLoginPayload) => {
     const res = await authService.loginAdmin(payload);
-    if (!res.ok || !res.data) return { ok: false, error: res.error };
+    if (!res.ok || !res.data) {
+      setState((prev) => ({
+        ...prev,
+        currentUser: null,
+      }));
+      return { ok: false, error: res.error };
+    }
     const adminUser = res.data;
     setState((prev) => ({
       ...prev,

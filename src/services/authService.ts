@@ -14,7 +14,7 @@ export interface RegisterPayload {
 }
 
 export interface AdminLoginPayload {
-  username: string;
+  email: string;
   password: string;
   rememberMe: boolean;
 }
@@ -80,9 +80,6 @@ function toSessionUser(user: BackendUser, rememberMe: boolean): SessionUser {
     createdAt: user.createdAt ?? new Date().toISOString(),
   };
 }
-
-export const ADMIN_LOGIN_DISABLED_MESSAGE =
-  "Admin login is currently disabled because the backend does not support an admin role yet.";
 
 export const authService = {
   async loginUser(payload: LoginPayload): Promise<ApiResponse<SessionUser>> {
@@ -163,11 +160,34 @@ export const authService = {
   },
 
   async loginAdmin(payload: AdminLoginPayload): Promise<ApiResponse<SessionUser>> {
-    void payload;
-    return {
-      ok: false,
-      error: ADMIN_LOGIN_DISABLED_MESSAGE,
-    };
+    const res = await restClient.request<LoginApiResponse>({
+      method: "POST",
+      path: "/api/v1/auth/login",
+      body: {
+        email: payload.email.trim(),
+        password: payload.password,
+      },
+    });
+
+    if (!res.ok) {
+      return { ok: false, error: res.error || "Unable to sign in." };
+    }
+
+    const meRes = await this.getMe(payload.rememberMe);
+    if (!meRes.ok || !meRes.data) {
+      await this.logoutUser();
+      return { ok: false, error: meRes.error || "Unable to verify administrator session." };
+    }
+
+    if (meRes.data.role !== "admin") {
+      await this.logoutUser();
+      return {
+        ok: false,
+        error: "Administrator access required.",
+      };
+    }
+
+    return { ok: true, data: meRes.data };
   },
 
   async assignRole(role: PublicRole): Promise<ApiResponse<SessionUser>> {
