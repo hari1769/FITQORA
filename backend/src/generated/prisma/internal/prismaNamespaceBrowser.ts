@@ -53,7 +53,8 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   TrainerProfile: 'TrainerProfile',
-  BrandProfile: 'BrandProfile'
+  BrandProfile: 'BrandProfile',
+  AssistantChatLog: 'AssistantChatLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -116,6 +117,17 @@ export const BrandProfileScalarFieldEnum = {
 } as const
 
 export type BrandProfileScalarFieldEnum = (typeof BrandProfileScalarFieldEnum)[keyof typeof BrandProfileScalarFieldEnum]
+
+
+export const AssistantChatLogScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  question: 'question',
+  answer: 'answer',
+  createdAt: 'createdAt'
+} as const
+
+export type AssistantChatLogScalarFieldEnum = (typeof AssistantChatLogScalarFieldEnum)[keyof typeof AssistantChatLogScalarFieldEnum]
 
 
 export const SortOrder = {

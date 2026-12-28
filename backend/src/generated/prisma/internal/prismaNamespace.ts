@@ -399,7 +399,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   User: 'User',
   TrainerProfile: 'TrainerProfile',
-  BrandProfile: 'BrandProfile'
+  BrandProfile: 'BrandProfile',
+  AssistantChatLog: 'AssistantChatLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -415,7 +416,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "trainerProfile" | "brandProfile"
+    modelProps: "user" | "trainerProfile" | "brandProfile" | "assistantChatLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -641,6 +642,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AssistantChatLog: {
+      payload: Prisma.$AssistantChatLogPayload<ExtArgs>
+      fields: Prisma.AssistantChatLogFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AssistantChatLogFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AssistantChatLogFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>
+        }
+        findFirst: {
+          args: Prisma.AssistantChatLogFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AssistantChatLogFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>
+        }
+        findMany: {
+          args: Prisma.AssistantChatLogFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>[]
+        }
+        create: {
+          args: Prisma.AssistantChatLogCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>
+        }
+        createMany: {
+          args: Prisma.AssistantChatLogCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AssistantChatLogCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>[]
+        }
+        delete: {
+          args: Prisma.AssistantChatLogDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>
+        }
+        update: {
+          args: Prisma.AssistantChatLogUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>
+        }
+        deleteMany: {
+          args: Prisma.AssistantChatLogDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AssistantChatLogUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AssistantChatLogUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>[]
+        }
+        upsert: {
+          args: Prisma.AssistantChatLogUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssistantChatLogPayload>
+        }
+        aggregate: {
+          args: Prisma.AssistantChatLogAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAssistantChatLog>
+        }
+        groupBy: {
+          args: Prisma.AssistantChatLogGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssistantChatLogGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AssistantChatLogCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssistantChatLogCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -724,6 +799,17 @@ export const BrandProfileScalarFieldEnum = {
 } as const
 
 export type BrandProfileScalarFieldEnum = (typeof BrandProfileScalarFieldEnum)[keyof typeof BrandProfileScalarFieldEnum]
+
+
+export const AssistantChatLogScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  question: 'question',
+  answer: 'answer',
+  createdAt: 'createdAt'
+} as const
+
+export type AssistantChatLogScalarFieldEnum = (typeof AssistantChatLogScalarFieldEnum)[keyof typeof AssistantChatLogScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -979,6 +1065,7 @@ export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   trainerProfile?: Prisma.TrainerProfileOmit
   brandProfile?: Prisma.BrandProfileOmit
+  assistantChatLog?: Prisma.AssistantChatLogOmit
 }
 
 /* Types for Logging */

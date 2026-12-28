@@ -56,3 +56,8 @@ export type TrainerProfile = Prisma.TrainerProfileModel
  * 
  */
 export type BrandProfile = Prisma.BrandProfileModel
+/**
+ * Model AssistantChatLog
+ * 
+ */
+export type AssistantChatLog = Prisma.AssistantChatLogModel
