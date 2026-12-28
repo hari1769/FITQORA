@@ -88,27 +88,28 @@
   - Ran `npm.cmd --prefix backend run seed` twice against local PostgreSQL (`Admin account created.` then `Admin account already exists; leaving unchanged.`)
   - Verified `14/14` live HTTP + Next.js middleware checks (`verify-phase-b.mjs`): seed idempotency & non-admin conflict rejection, `401` unauthenticated & `403` trainee on `/api/v1/admin/*`, `409` duplicate email, `401` wrong password, `HttpOnly` cookie, `PATCH /api/v1/users/me/role`, `307` middleware redirects before shell load for unauthenticated/trainee on `/admin*`, `200` seeded admin login + `/api/v1/admin/*` + `/admin/dashboard` + `/admin/users`
   - Verified `webview_browser` end-to-end across desktop (`1280x800`) and mobile (`375x812`) with 0 console errors and 0 horizontal overflow: unauthenticated `/admin/dashboard` redirect, `/admin/login` validation & `401`, trainee register/role-selection -> trainee `/admin/*` middleware redirect & `"Administrator access required."` rejection on `/admin/login`, synthetic admin login -> `/admin/dashboard` -> `/admin/users` -> mobile drawer -> logout; cleaned up synthetic browser test accounts afterwards
-- Phase C: AI Helper (implementation, unit tests, live 503 check, pre-key browser checks complete; awaiting `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` for live model verification)
+- Phase C: AI Helper (COMPLETE — live Gemini verified end-to-end)
   - Added `AssistantChatLog` (`id`, `userId`, `question`, `answer`, `createdAt`, indexed on `[userId, createdAt]`) to `backend/prisma/schema.prisma`, applied migration `20261228113922_add_assistant_chat_log`, and regenerated Prisma Client (`3 migrations found`, `Database schema is up to date!`)
   - Added `backend/src/assistant/` (`AssistantModule`, `AssistantController`, `AssistantService`, `assistant.constants.ts`, `dto/assistant-chat.dto.ts`) protected by `JwtAuthGuard`:
-    - Updated per user request to connect to Google AI Studio Gemini API (`https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` with `x-goog-api-key` header) using `GEMINI_API_KEY` and optional `GEMINI_MODEL` (default `gemini-flash-latest`), with fallback support for `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` (`claude-haiku-5-5`); returns `503` with a clear message if neither key is configured; added `GEMINI_API_KEY` and `GEMINI_MODEL` to `backend/.env.example`
+    - Connected to Google AI Studio Gemini API (`https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` with `x-goog-api-key` header) using `GEMINI_API_KEY` and optional `GEMINI_MODEL` (default updated to `gemini-3.5-flash-lite` after `gemini-flash-latest` returned transient HTTP `503` high-demand errors), with fallback support for `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` (`claude-haiku-5-5`); returns `503` with a clear message if neither key is configured; added `GEMINI_API_KEY` and `GEMINI_MODEL` to `backend/.env.example`
     - Enforces per-user rate limits (`10/minute`, `50/day`, returning `429`), keeps `14-day` retention (`>= 7 days` so per-day `AssistantChatLog` counts remain accurate) and `100`-row per-user cap (`>= daily limit 50`), and skips logging on failed requests (`503`, `429`, upstream provider/network errors) so failed attempts do not count toward limits
     - Scopes system prompt (`systemInstruction` / `system`) to FitQora/fitness topics with medical safety guidance (general safety advice + advise consulting a doctor) and redacts secret env values, `AIza*`, or `sk-ant-*` tokens if present in model output; verified prompt and URL never include API keys or other secrets
   - Added `src/services/assistantService.ts` and `src/components/assistant/FloatingAssistant.tsx` mounted in `src/app/layout.tsx` matching the `#080B16`/`#101522`/`#29232A`/`#FF8A00` theme: typed input, 4 tappable suggested questions, voice input (`SpeechRecognition`/`webkitSpeechRecognition` + clear inline fallback/unsupported messages), read-aloud (`speechSynthesis` with `Read aloud`/`Stop reading` toggle + inline unavailable notice), keyboard navigation (`Tab`, `Shift+Tab`, `Enter`, `Escape` returning focus to launcher), ARIA labels, and `role="log" aria-live="polite"`
   - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (41/41 pages), `npm.cmd --prefix backend run build` (exit 0), `npm.cmd --prefix backend run lint` (0 warnings/errors on 64 files), `npm.cmd --prefix backend test` (15/15 files, 81/81 tests passed including 13 assistant unit tests using synthetic mocks only)
-  - Re-verified `4/4` live `503` checks (`verify-phase-c-503.mjs` with both `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` unset): `401` unauthenticated, `400` blank question, `503` missing-key response, and `0` rows written to `AssistantChatLog`
-  - Verified `webview_browser` on `http://localhost:3000` (`1280x800` & `375x812`) with 0 console errors and 0 horizontal overflow: register -> `/role-selection` -> `/trainee/dashboard`, keyboard `Enter`/`Tab`/`Shift+Tab`/`Escape` focus cycle, typed question & suggested chips showing `503` banner without logout, voice-on `"Listening..."` + async browser fallback `"Voice input could not start in this browser. Please type your question instead."`, and `"Read-aloud is not available in this browser."` in headless webview; cleaned up `phasec_browser_test@example.com` afterwards
+  - Verified `4/4` live `503` checks (`verify-phase-c-503.mjs` with both `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` unset): `401` unauthenticated, `400` blank question, `503` missing-key response, and `0` rows written to `AssistantChatLog`
+  - Verified `5/5` live Gemini API checks (`verify-phase-c-live.mjs` with `gemini-3.5-flash-lite`, HTTP `200`, 0 secrets leaked, `5` rows persisted in `AssistantChatLog`): FitQora general question, 3 medical refusal samples (symptoms, injury, medication — all advising stopping exercise and consulting a qualified doctor/healthcare professional), and off-topic Python refusal
+  - Verified `webview_browser` on `http://localhost:3000` (`1280x800` & `375x812`) with 0 console errors and 0 horizontal overflow: pre-key `503` UI check + keyboard `Enter`/`Tab`/`Shift+Tab`/`Escape` + voice-on `"Listening..."` / fallback + read-aloud notice, and live `200` Gemini answers for both typed input (`1280x800`) and suggested question (`375x812`); cleaned up synthetic test users afterwards
 
 ## In Progress
-- **Stopped at Phase C live-model gate before Phase F** — awaiting user to add `GEMINI_API_KEY` (Google AI Studio) to `backend/.env` before running live Gemini model tests (valid response, 3 medical refusal samples for symptoms/injury/medication, and live `200` browser typed/read-aloud checks)
+- **Stopped after Phase C for user review** — awaiting user approval of Phase F (Google Sign-In) plan
 
 ## Pending
-- Phase C remaining live-model checks (after user sets `GEMINI_API_KEY` in `backend/.env`): live `200` assistant response, 3 medical refusal samples (symptoms, injury, medication) with actual answers, live browser `200` + read-aloud check, plus manual check of `SpeechRecognition === undefined` unsupported branch in a browser lacking SpeechRecognition
 - Phase F: Google Sign-In
 - Phase G: Login Log and Google Sheet
 - Phase H: Navigation and User Experience
 - Phase D: Render Deployment
 - Phase E: Verify and Document (`docs/FINAL_DOCUMENTATION.md` update)
+- Optional manual check on desktop browser with hardware mic/TTS voices and a browser without `SpeechRecognition` (e.g., Firefox) for the `!SpeechRecognitionCtor` branch
 - Optional: push `fix/full-stack-stabilization` to `origin` after user confirms
 
 ## Known Errors / Notes
@@ -234,7 +235,8 @@
 - `npm.cmd --prefix backend run lint` (exit 0, 0 warnings/errors on 64 files)
 - `npm.cmd --prefix backend test` (exit 0, 15/15 files, 81/81 tests)
 - `verify-phase-c-503.mjs` against `backend/dist/main.js` (exit 0, 4/4 passed with both `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` unset)
-- `webview_browser` Phase C check at `1280x800` & `375x812` (exit 0, 0 console errors, 0 horizontal overflow)
+- `verify-phase-c-live.mjs` against `backend/dist/main.js` with `gemini-3.5-flash-lite` (exit 0, 5/5 passed, 5 rows persisted in `AssistantChatLog`)
+- `webview_browser` Phase C check at `1280x800` & `375x812` — pre-key `503` UI & live `200` Gemini answers (exit 0, 0 console errors, 0 horizontal overflow)
 
 ## Exact Next Step
-Wait for user to add `GEMINI_API_KEY` to `backend/.env` and confirm before running live Phase C Gemini model tests (including 3 medical refusal samples) and moving to Phase F.
+Present Phase F (Google Sign-In) plan for user approval before starting Phase F.

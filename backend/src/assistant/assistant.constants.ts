@@ -3,7 +3,7 @@ export const ASSISTANT_RATE_LIMIT_PER_DAY = 50;
 export const ASSISTANT_RETENTION_DAYS = 14;
 export const ASSISTANT_MAX_LOGS_PER_USER = 100;
 
-export const ASSISTANT_DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+export const ASSISTANT_DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const ASSISTANT_GEMINI_API_BASE =
   'https://generativelanguage.googleapis.com/v1beta/models';
 
