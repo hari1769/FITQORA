@@ -7,7 +7,8 @@ import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
-  ASSISTANT_DEFAULT_MODEL,
+  ASSISTANT_DEFAULT_ANTHROPIC_MODEL,
+  ASSISTANT_DEFAULT_GEMINI_MODEL,
   ASSISTANT_MAX_LOGS_PER_USER,
   ASSISTANT_RATE_LIMIT_PER_DAY,
   ASSISTANT_RATE_LIMIT_PER_MINUTE,
@@ -31,7 +32,8 @@ describe('AssistantService', () => {
 
   beforeEach(async () => {
     envMap = {
-      ANTHROPIC_API_KEY: 'sk-ant-synthetic-test-key-987654',
+      GEMINI_API_KEY: 'AIzaSyntheticTestKeyValue9876543210',
+      ANTHROPIC_API_KEY: undefined,
       JWT_SECRET: 'synthetic-jwt-secret-value-xyz',
       DATABASE_URL: 'postgresql://synthetic:secret@localhost:5432/fitqora',
       ADMIN_PASSWORD: 'synthetic-admin-password-value',
@@ -89,7 +91,8 @@ describe('AssistantService', () => {
     expect(FITQORA_ASSISTANT_SYSTEM_PROMPT).toMatch(/doctor|healthcare/i);
   });
 
-  it('returns 503 when ANTHROPIC_API_KEY is missing and does not log or call fetch', async () => {
+  it('returns 503 when both GEMINI_API_KEY and ANTHROPIC_API_KEY are missing and does not log or call fetch', async () => {
+    envMap.GEMINI_API_KEY = '';
     envMap.ANTHROPIC_API_KEY = '';
 
     await expect(
@@ -139,7 +142,7 @@ describe('AssistantService', () => {
     expect(prisma.assistantChatLog.create).not.toHaveBeenCalled();
   });
 
-  it('does not log failed Anthropic responses, network failures, or empty answers', async () => {
+  it('does not log failed Gemini responses, network failures, or empty candidates', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: false,
       status: 502,
@@ -157,7 +160,7 @@ describe('AssistantService', () => {
 
     fetchMock.mockResolvedValueOnce({
       ok: true,
-      json: () => Promise.resolve({ content: [] }),
+      json: () => Promise.resolve({ candidates: [] }),
     });
     await expect(service.chat('user-1', 'Hello')).rejects.toThrow(
       ServiceUnavailableException,
@@ -165,15 +168,94 @@ describe('AssistantService', () => {
     expect(prisma.assistantChatLog.create).not.toHaveBeenCalled();
   });
 
-  it('never sends ANTHROPIC_API_KEY or other secrets in prompt and redacts secrets from answers', async () => {
+  it('calls Google AI Studio with x-goog-api-key header, strips thought parts, and saves chat log', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: () =>
         Promise.resolve({
-          content: [
+          candidates: [
             {
-              type: 'text',
-              text: `Check Workouts. Never share ${envMap.ANTHROPIC_API_KEY} or ${envMap.JWT_SECRET} or ${envMap.DATABASE_URL} or ${envMap.ADMIN_PASSWORD}.`,
+              content: {
+                parts: [
+                  { text: 'internal reasoning', thought: true },
+                  { text: 'Open Trainee -> Workouts to begin Strength Foundations.' },
+                ],
+              },
+            },
+          ],
+        }),
+    });
+
+    const result = await service.chat('user-1', 'Where are workouts?');
+
+    expect(result.model).toBe(ASSISTANT_DEFAULT_GEMINI_MODEL);
+    expect(result.answer).toBe(
+      'Open Trainee -> Workouts to begin Strength Foundations.',
+    );
+
+    const requestUrl = fetchMock.mock.calls[0][0] as string;
+    const requestInit = fetchMock.mock.calls[0][1] as {
+      headers: Record<string, string>;
+      body: string;
+    };
+    expect(requestUrl).toContain(
+      `https://generativelanguage.googleapis.com/v1beta/models/${ASSISTANT_DEFAULT_GEMINI_MODEL}:generateContent`,
+    );
+    expect(requestUrl).not.toContain(envMap.GEMINI_API_KEY!);
+    expect(requestInit.headers['x-goog-api-key']).toBe(envMap.GEMINI_API_KEY);
+    expect(prisma.assistantChatLog.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses configured GEMINI_MODEL and strips optional models/ prefix', async () => {
+    envMap.GEMINI_MODEL = 'models/gemini-2.5-flash';
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          candidates: [
+            { content: { parts: [{ text: 'Open Trainee -> Trainers.' }] } },
+          ],
+        }),
+    });
+
+    const result = await service.chat('user-1', 'How do I book?');
+    expect(result.model).toBe('gemini-2.5-flash');
+    expect(fetchMock.mock.calls[0][0]).toContain(
+      '/models/gemini-2.5-flash:generateContent',
+    );
+  });
+
+  it('falls back to Anthropic Messages API when GEMINI_API_KEY is unset and ANTHROPIC_API_KEY is set', async () => {
+    envMap.GEMINI_API_KEY = '';
+    envMap.ANTHROPIC_API_KEY = 'sk-ant-synthetic-test-key-987654';
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          content: [{ type: 'text', text: 'Go to Trainee -> Workouts.' }],
+        }),
+    });
+
+    const res = await service.chat('user-1', 'Where are workouts?');
+    expect(res.model).toBe(ASSISTANT_DEFAULT_ANTHROPIC_MODEL);
+    expect(res.answer).toBe('Go to Trainee -> Workouts.');
+  });
+
+  it('never sends GEMINI_API_KEY, ANTHROPIC_API_KEY, or other secrets in prompt/URL and redacts secrets from answers', async () => {
+    envMap.ANTHROPIC_API_KEY = 'sk-ant-synthetic-test-key-987654';
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: `Check Workouts. Never share ${envMap.GEMINI_API_KEY} or ${envMap.ANTHROPIC_API_KEY} or ${envMap.JWT_SECRET} or ${envMap.DATABASE_URL} or ${envMap.ADMIN_PASSWORD}.`,
+                  },
+                ],
+              },
             },
           ],
         }),
@@ -184,16 +266,19 @@ describe('AssistantService', () => {
       'Where do I find strength workouts?',
     );
 
+    const requestUrl = fetchMock.mock.calls[0][0] as string;
     const requestInit = fetchMock.mock.calls[0][1] as {
       headers: Record<string, string>;
       body: string;
     };
-    expect(requestInit.headers['x-api-key']).toBe(envMap.ANTHROPIC_API_KEY);
+    expect(requestUrl).not.toContain(envMap.GEMINI_API_KEY!);
+    expect(requestInit.body).not.toContain(envMap.GEMINI_API_KEY!);
     expect(requestInit.body).not.toContain(envMap.ANTHROPIC_API_KEY!);
     expect(requestInit.body).not.toContain(envMap.JWT_SECRET!);
     expect(requestInit.body).not.toContain(envMap.DATABASE_URL!);
     expect(requestInit.body).not.toContain(envMap.ADMIN_PASSWORD!);
 
+    expect(result.answer).not.toContain(envMap.GEMINI_API_KEY!);
     expect(result.answer).not.toContain(envMap.ANTHROPIC_API_KEY!);
     expect(result.answer).not.toContain(envMap.JWT_SECRET!);
     expect(result.answer).not.toContain(envMap.DATABASE_URL!);
@@ -204,36 +289,6 @@ describe('AssistantService', () => {
       data: { answer: string };
     };
     expect(createCall.data.answer).toBe(result.answer);
-  });
-
-  it('uses ANTHROPIC_MODEL when configured, falls back to default model, and saves chat log', async () => {
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: () =>
-        Promise.resolve({
-          content: [{ type: 'text', text: 'Go to Trainee -> Workouts.' }],
-        }),
-    });
-
-    const defaultRes = await service.chat('user-1', 'Where are workouts?');
-    expect(defaultRes.model).toBe(ASSISTANT_DEFAULT_MODEL);
-    expect(defaultRes.answer).toBe('Go to Trainee -> Workouts.');
-
-    envMap.ANTHROPIC_MODEL = 'claude-sonnet-5-6';
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: () =>
-        Promise.resolve({
-          content: [{ type: 'text', text: 'Open Trainee -> Trainers to book.' }],
-        }),
-    });
-
-    const customRes = await service.chat('user-1', 'How do I book?');
-    expect(customRes.model).toBe('claude-sonnet-5-6');
-    const customPayload = JSON.parse(
-      (fetchMock.mock.calls[1][1] as { body: string }).body,
-    ) as { model: string };
-    expect(customPayload.model).toBe('claude-sonnet-5-6');
   });
 
   it('prunes logs older than retention age and deletes overflow beyond per-user cap', async () => {

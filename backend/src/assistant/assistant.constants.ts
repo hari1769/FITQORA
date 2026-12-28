@@ -2,7 +2,12 @@ export const ASSISTANT_RATE_LIMIT_PER_MINUTE = 10;
 export const ASSISTANT_RATE_LIMIT_PER_DAY = 50;
 export const ASSISTANT_RETENTION_DAYS = 14;
 export const ASSISTANT_MAX_LOGS_PER_USER = 100;
-export const ASSISTANT_DEFAULT_MODEL = 'claude-haiku-5-5';
+
+export const ASSISTANT_DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+export const ASSISTANT_GEMINI_API_BASE =
+  'https://generativelanguage.googleapis.com/v1beta/models';
+
+export const ASSISTANT_DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
 export const ASSISTANT_ANTHROPIC_API_URL =
   'https://api.anthropic.com/v1/messages';
 export const ASSISTANT_ANTHROPIC_VERSION = '2023-06-01';
