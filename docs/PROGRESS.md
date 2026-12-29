@@ -158,7 +158,7 @@
   - Updated root `.env.example` and `backend/.env.example` with the complete list of variable names/placeholders only
   - Added Render setup, env vars, CORS, single-instance lock constraint, cost estimate, free-plan limits, and rollback steps to `docs/FINAL_DOCUMENTATION.md`
   - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`) with `NEXT_PUBLIC_API_URL=""`
-  - Verified `verify-phase-d-proxy.mjs` (`5/5` passed in production mode via same-origin `http://localhost:3000/api/*` proxy: unauth session `200`, register `201` with `HttpOnly` cookie, login + session `TRAINEE`, `/admin/dashboard` `307` for unauth/trainee, admin login `200` on `/admin/dashboard` & `/api/v1/admin/logins`)
+  - Fixed `render.yaml` build commands to use `npm ci --include=dev` on both `fitqora-api` and `fitqora-web` because `NODE_ENV=production` causes `npm ci` to skip `devDependencies` (`@nestjs/cli`, `typescript`, `@tailwindcss/postcss`) during build
 
 ## In Progress
 - **Stopped at APPROVAL GATE D1** — awaiting user approval after reviewing secret scan, Render cost/limits, and PR before creating Render Blueprint and running Phase E live checks
