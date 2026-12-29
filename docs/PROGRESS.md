@@ -113,15 +113,36 @@
   - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (41/41 pages, `ƒ Middleware 34.3 kB`), `backend` build (exit 0), lint (`0` warnings/errors on 67 files), tests (`16/16` files, `97/97` tests including new Google strategy, service, and controller tests)
   - Verified `verify-phase-f.mjs` (`5/5` passed, `GOOGLE_CLIENT_SECRET` never printed): `GOOGLE_*` unset returned `503` on both `/api/v1/auth/google` and `/api/v1/auth/google/callback`; synthetic `GOOGLE_*` set returned `302` to `https://accounts.google.com/o/oauth2/v2/auth` with expected `client_id`, `redirect_uri`, `response_type=code`, `scope=email profile`; callback `?error=access_denied` and `?code=invalid-test-code` both redirected `302` to `http://localhost:3000/login?error=google_auth_failed` with no `Set-Cookie`
 
+- Phase G: Login Log & Google Sheet Sync (implementation, separate migrations, unit tests, live Sheets-unset HTTP checks, and docs complete; real Google login row & real Sheet sync marked manual)
+  - Installed `googleapis` in `backend/`
+  - Added `LoginMethod` enum (`PASSWORD`, `GOOGLE`), `LoginEvent` (`id`, `userId`, `method`, `createdAt` — nothing else), and separate `SheetSyncState` (`id`, `lastSyncedAt`, `lastSyncedId`, `updatedAt`) in `backend/prisma/schema.prisma`
+  - Created and applied **two separate migrations**:
+    - `20261229041500_add_login_event`
+    - `20261229041501_add_sheet_sync_state`
+    (confirmed `7 migrations found`, `Database schema is up to date!`)
+  - Added `backend/src/sheets/sheet-sync.module.ts` and `backend/src/sheets/sheet-sync.service.ts`:
+    - Reads `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` (in-memory env JSON, no key file, never logged)
+    - Mirrors only 6 columns (`eventId`, `name`, `email`, `role`, `method`, `createdAt`)
+    - Prevents duplicate rows on retry by reading existing `eventId` values from column `A` (`A:A`) before appending, and advances `SheetSyncState` only after confirmed append
+    - Retries with bounded exponential backoff (`3` retries: `2s`, `4s`, `8s`) and uses an in-process single-flight lock (documented in `docs/FINAL_DOCUMENTATION.md`: run one Render instance or move lock to PostgreSQL advisory lock)
+  - Wired `AuthService` to write one `LoginEvent` row on every successful `PASSWORD` or `GOOGLE` login and trigger non-blocking `scheduleSync()`
+  - Added paginated `GET /api/v1/admin/logins` (`GetLoginsQueryDto`, `AdminController`, `AdminService`) protected by `JwtAuthGuard + RolesGuard + @Roles(UserRole.ADMIN)` (`401` unauthenticated, `403` non-admin)
+  - Added `src/app/admin/(portal)/logins/page.tsx` (table of name, email, role, sign-in method, time + pagination + privacy notice identifying who can see the mirrored Sheet), `adminService.getLogins(...)`, and `Login Log` link in `src/components/navigation/portalNav.ts`
+  - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`), `backend` build (exit 0), lint (`0` warnings/errors on 73 files), tests (`17/17` files, `105/105` tests including mocked Google login row & mocked Sheets sync/dedup/retry tests)
+  - Verified `verify-phase-g.mjs` with `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` unset (`401` unauth, `201` trainee password login, `403` trainee on `/admin/logins`, `201` admin login, `200` admin paginated `/admin/logins` returning `PASSWORD` events with no `password`/`googleId` fields)
+  - *Manual items remaining:* real Google OAuth login writing a `GOOGLE` `LoginEvent` row, and real Google Sheet sync after configuring `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON`
+
 ## In Progress
-- **Stopped after Phase F automated checks for user's real Google OAuth consent test** — waiting for user to configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` in `backend/.env` and test real Google Sign-In before starting Phase G
+- **Stopped after Phase G commit** — awaiting user review before Phase H or Phase D; uncommitted `User.phone`/`User.fitnessGoal` Settings persistence fix remains held separately in the working tree
 
 ## Pending
+- **Held uncommitted change (for separate review/commit):** `User.phone` / `User.fitnessGoal` Settings persistence fix (`20261229040500_add_user_phone_and_fitness_goal`)
 - User manual verification of Phase F real Google consent flow (new Google account -> `/role-selection`, existing non-admin email -> linked without duplicate, existing `ADMIN` email -> `/login?error=admin_password_required`)
-- Phase G: Login Log and Google Sheet
+- User manual verification of Phase G real `GOOGLE` `LoginEvent` row & real Google Sheet sync (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`)
 - Phase H: Navigation and User Experience
 - Phase D: Render Deployment
   - **Deployment checklist (Google Sign-In):** On Render, set `GOOGLE_CALLBACK_URL` to the **frontend** domain (`https://<frontend-domain>/api/v1/auth/google/callback`), because the frontend will proxy `/api/*` to the backend. Do **not** use the backend domain. Add that exact frontend callback URL to Google Cloud Console Authorized redirect URIs.
+  - **Deployment checklist (Google Sheets sync):** Set `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` on Render; run **one backend instance** only (or move the single-flight lock to PostgreSQL advisory locks before scaling out).
 - Phase E: Verify and Document (`docs/FINAL_DOCUMENTATION.md` update)
 - Optional manual check on desktop browser with hardware mic/TTS voices and a browser without `SpeechRecognition` (e.g., Firefox) for the `!SpeechRecognitionCtor` branch
 - Optional: push `fix/full-stack-stabilization` to `origin` after user confirms
@@ -253,7 +274,29 @@
 - `webview_browser` Phase C check at `1280x800` & `375x812` — pre-key `503` UI & live `200` Gemini answers (exit 0, 0 console errors, 0 horizontal overflow)
 
 ## Exact Next Step
-Wait for the user's real Google OAuth test of Phase F before starting Phase G.
+Stop after Phase G commit — wait for user review of Phase G (and separate review of the held `User.phone`/`User.fitnessGoal` Settings persistence fix) before starting Phase H or Phase D.
+
+## Files Changed (Phase G)
+- `backend/.env.example`
+- `backend/package.json` & `backend/package-lock.json`
+- `backend/prisma/migrations/20261229041500_add_login_event/migration.sql` (created)
+- `backend/prisma/migrations/20261229041501_add_sheet_sync_state/migration.sql` (created)
+- `backend/src/sheets/sheet-sync.module.ts` (created)
+- `backend/src/sheets/sheet-sync.service.ts` (created)
+- `backend/src/sheets/sheet-sync.service.spec.ts` (created)
+- `backend/src/auth/auth.module.ts`
+- `backend/src/auth/auth.service.ts`
+- `backend/src/auth/auth.service.spec.ts`
+- `backend/src/admin/dto/get-logins-query.dto.ts` (created)
+- `backend/src/admin/admin.controller.ts` & `backend/src/admin/admin.controller.spec.ts`
+- `backend/src/admin/admin.service.ts` & `backend/src/admin/admin.service.spec.ts`
+- `backend/src/generated/prisma/models/LoginEvent.ts` & `SheetSyncState.ts` (created)
+- `src/services/adminService.ts`
+- `src/components/navigation/portalNav.ts`
+- `src/app/admin/(portal)/logins/page.tsx` (created)
+- `docs/FINAL_DOCUMENTATION.md`
+- `docs/PROGRESS.md`
+- *(Note: `backend/prisma/schema.prisma` and shared `backend/src/generated/prisma/*` files also carry the held uncommitted `phone`/`fitnessGoal` change, so they are left unstaged with the held profile files to avoid mixing commits.)*
 
 ## Files Changed (Phase F)
 - `backend/.env.example`

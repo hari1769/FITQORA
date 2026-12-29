@@ -62,4 +62,48 @@ export class AdminService {
 
     return { users };
   }
+
+  async getLogins(page = 1, limit = 20) {
+    const safePage = Math.max(1, Math.floor(page));
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+    const skip = (safePage - 1) * safeLimit;
+
+    const [total, events] = await Promise.all([
+      this.prisma.loginEvent.count(),
+      this.prisma.loginEvent.findMany({
+        select: {
+          id: true,
+          method: true,
+          createdAt: true,
+          user: {
+            select: {
+              name: true,
+              email: true,
+              role: true,
+            },
+          },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: safeLimit,
+      }),
+    ]);
+
+    return {
+      logins: events.map((event) => ({
+        id: event.id,
+        name: event.user.name,
+        email: event.user.email,
+        role: event.user.role,
+        method: event.method,
+        createdAt: event.createdAt,
+      })),
+      pagination: {
+        page: safePage,
+        limit: safeLimit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+      },
+    };
+  }
 }

@@ -411,3 +411,17 @@ Deletes the authenticated user account.
 - **Phase 5 AWS Deployment:** Pending user approval of architecture/cost, domain details, and AWS CLI installation/credentials.
 - **Pre-existing repo notes:** `backend/prisma7.config.ts` and `backend/prisma.config.ts` are duplicates; `npm audit` vulnerabilities were left untouched per strict rule #1; `npm` prints `install-scripts` warnings and `prisma skills sync` prints `Unknown command "skills"` (exits 0).
 - **Git push:** Local commits are on `fix/full-stack-stabilization`; confirm before pushing to `origin` if desired.
+
+---
+
+## 10. Phase G Notes — Login Log & Google Sheet Mirror
+
+- **Source of truth:** PostgreSQL table `LoginEvent` (`id`, `userId`, `method`, `createdAt`) is the source of truth. The Google Sheet (`GOOGLE_SHEET_ID`) is strictly a mirror.
+- **Sync cursor:** Tracked in a separate `SheetSyncState` table (`id`, `lastSyncedAt`, `lastSyncedId`, `updatedAt`) so `LoginEvent` stores no extra columns.
+- **Duplicate prevention & single-flight lock:**
+  - `SheetSyncService` checks existing `eventId` values in column `A` (`A:A`) before appending and advances `SheetSyncState` only after Google confirms the append.
+  - **Scaling constraint:** The single-flight lock in `SheetSyncService` only works within **one server process**. On Render, run **one backend instance** only, or move the sheet sync lock to the database (e.g., a PostgreSQL advisory lock) before scaling horizontally.
+- **Privacy notice (Google Sheet mirror):**
+  - The mirrored Google Sheet stores **only** these 6 columns: `eventId`, `name`, `email`, `role`, `method`, and `createdAt`. No other fields (no passwords, tokens, Google IDs, or profile data) are written to the Sheet.
+  - **Who can see the Sheet:** Access is restricted strictly to authorized FitQora administrators and the configured Google service account / explicitly shared Sheet editors.
+  - Credentials are passed strictly through environment variables (`GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON`); no service-account key file is stored in the repository.

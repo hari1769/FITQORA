@@ -12,12 +12,14 @@ describe('AdminController', () => {
   let adminService: {
     getOverview: ReturnType<typeof vi.fn>;
     getUsers: ReturnType<typeof vi.fn>;
+    getLogins: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     adminService = {
       getOverview: vi.fn(),
       getUsers: vi.fn(),
+      getLogins: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -58,5 +60,15 @@ describe('AdminController', () => {
     const usersPayload = { users: [] };
     adminService.getUsers.mockResolvedValue(usersPayload);
     await expect(controller.getUsers()).resolves.toEqual(usersPayload);
+
+    const loginsPayload = {
+      logins: [],
+      pagination: { page: 2, limit: 10, total: 0, totalPages: 1 },
+    };
+    adminService.getLogins.mockResolvedValue(loginsPayload);
+    await expect(
+      controller.getLogins({ page: 2, limit: 10 }),
+    ).resolves.toEqual(loginsPayload);
+    expect(adminService.getLogins).toHaveBeenCalledWith(2, 10);
   });
 });

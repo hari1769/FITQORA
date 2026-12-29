@@ -7,7 +7,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { UserRole } from '../generated/prisma/enums.js';
+import { LoginMethod, UserRole } from '../generated/prisma/enums.js';
+import { SheetSyncService } from '../sheets/sheet-sync.service.js';
 import type { GoogleProfilePayload } from './google.strategy.js';
 import {
   type JwtPayload,
@@ -35,7 +36,18 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
+    private sheetSyncService: SheetSyncService,
   ) {}
+
+  private async recordLoginEvent(userId: string, method: LoginMethod) {
+    await this.prisma.loginEvent.create({
+      data: {
+        userId,
+        method,
+      },
+    });
+    this.sheetSyncService.scheduleSync();
+  }
 
   async register(name: string, email: string, password: string) {
     const existingUser = await this.prisma.user.findUnique({
@@ -82,6 +94,8 @@ export class AuthService {
     if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Invalid email or password');
     }
+
+    await this.recordLoginEvent(user.id, LoginMethod.PASSWORD);
 
     const token = this.jwtService.sign({
       sub: user.id,
@@ -171,6 +185,8 @@ export class AuthService {
         }
       }
     }
+
+    await this.recordLoginEvent(user.id, LoginMethod.GOOGLE);
 
     const token = this.jwtService.sign({
       sub: user.id,

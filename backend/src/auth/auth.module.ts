@@ -10,10 +10,12 @@ import { JwtStrategy } from './jwt.strategy.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { RolesGuard } from './roles.guard.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
+import { SheetSyncModule } from '../sheets/sheet-sync.module.js';
 
 @Module({
   imports: [
     PrismaModule,
+    SheetSyncModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       global: true,

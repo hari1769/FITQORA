@@ -7,6 +7,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { SheetSyncService } from '../sheets/sheet-sync.service.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthService', () => {
@@ -17,10 +18,16 @@ describe('AuthService', () => {
       create: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
     };
+    loginEvent: {
+      create: ReturnType<typeof vi.fn>;
+    };
   };
   let jwtService: {
     sign: ReturnType<typeof vi.fn>;
     verifyAsync: ReturnType<typeof vi.fn>;
+  };
+  let sheetSyncService: {
+    scheduleSync: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -30,10 +37,16 @@ describe('AuthService', () => {
         create: vi.fn(),
         update: vi.fn(),
       },
+      loginEvent: {
+        create: vi.fn().mockResolvedValue({}),
+      },
     };
     jwtService = {
       sign: vi.fn().mockReturnValue('signed-jwt'),
       verifyAsync: vi.fn(),
+    };
+    sheetSyncService = {
+      scheduleSync: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -41,6 +54,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: PrismaService, useValue: prisma },
         { provide: JwtService, useValue: jwtService },
+        { provide: SheetSyncService, useValue: sheetSyncService },
       ],
     }).compile();
 
@@ -131,6 +145,10 @@ describe('AuthService', () => {
       email: 'alice@example.com',
       role: 'TRAINEE',
     });
+    expect(prisma.loginEvent.create).toHaveBeenCalledWith({
+      data: { userId: 'user-1', method: 'PASSWORD' },
+    });
+    expect(sheetSyncService.scheduleSync).toHaveBeenCalledTimes(1);
   });
 
   it('throws UnauthorizedException (401) for wrong password', async () => {
@@ -300,6 +318,10 @@ describe('AuthService', () => {
     });
     expect(result.role).toBe('TRAINER');
     expect(result.user.id).toBe('user-existing');
+    expect(prisma.loginEvent.create).toHaveBeenCalledWith({
+      data: { userId: 'user-existing', method: 'GOOGLE' },
+    });
+    expect(sheetSyncService.scheduleSync).toHaveBeenCalledTimes(1);
   });
 
   it('blocks Google linking for ADMIN accounts without updating googleId', async () => {

@@ -17,6 +17,10 @@ describe('AdminService', () => {
     brandProfile: {
       count: ReturnType<typeof vi.fn>;
     };
+    loginEvent: {
+      count: ReturnType<typeof vi.fn>;
+      findMany: ReturnType<typeof vi.fn>;
+    };
   };
 
   beforeEach(async () => {
@@ -30,6 +34,10 @@ describe('AdminService', () => {
       },
       brandProfile: {
         count: vi.fn(),
+      },
+      loginEvent: {
+        count: vi.fn(),
+        findMany: vi.fn(),
       },
     };
 
@@ -94,6 +102,61 @@ describe('AdminService', () => {
       },
       select: SAFE_USER_SELECT,
       orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('returns paginated login events without password or googleId', async () => {
+    const createdAt = new Date('2026-12-29T04:10:00.000Z');
+    prisma.loginEvent.count.mockResolvedValue(25);
+    prisma.loginEvent.findMany.mockResolvedValue([
+      {
+        id: 'evt-1',
+        method: 'GOOGLE',
+        createdAt,
+        user: {
+          name: 'Alice',
+          email: 'alice@example.com',
+          role: UserRole.TRAINEE,
+        },
+      },
+    ]);
+
+    const result = await service.getLogins(2, 10);
+
+    expect(prisma.loginEvent.findMany).toHaveBeenCalledWith({
+      select: {
+        id: true,
+        method: true,
+        createdAt: true,
+        user: {
+          select: {
+            name: true,
+            email: true,
+            role: true,
+          },
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: 10,
+      take: 10,
+    });
+    expect(result).toEqual({
+      logins: [
+        {
+          id: 'evt-1',
+          name: 'Alice',
+          email: 'alice@example.com',
+          role: UserRole.TRAINEE,
+          method: 'GOOGLE',
+          createdAt,
+        },
+      ],
+      pagination: {
+        page: 2,
+        limit: 10,
+        total: 25,
+        totalPages: 3,
+      },
     });
   });
 });
