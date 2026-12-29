@@ -465,3 +465,32 @@ Deletes the authenticated user account.
   - **Free-plan limits:** Web services spin down after inactivity (cold start delay on next request), free Postgres databases expire (30-day lifespan on Render free tier), and there is **no `preDeployCommand`** (so migrations run in `startCommand`).
 - **Paid starter estimate (approx. USD):** Starter web services ($7/mo each × 2 = $14/mo) + Basic Postgres (starting ~$6–$7/mo) ≈ **$20–$21/mo** before taxes.
 - **Source:** Render Pricing (`https://render.com/pricing`). Always verify current pricing and plan limits directly on `https://render.com/pricing` before upgrading.
+
+---
+
+## 12. Phase E — Live Verification on Render
+
+- **Live Frontend URL:** `https://fitqora-web.onrender.com`
+- **Live Backend URL:** `https://fitqora-api.onrender.com`
+- **Pull Request:** https://github.com/hari1769/FITQORA/pull/1 (`fix/full-stack-stabilization` → `main`, **not merged**)
+
+### Verified Results (`verify-phase-e-live.mjs` & `webview_browser`)
+| Check | Status | Evidence |
+| --- | --- | --- |
+| Live frontend & same-origin `/api/*` proxy | **PASS** | `GET /` `200`, `GET /api/v1/auth/session` `200 {"authenticated":false,"user":null}` (direct & proxied) |
+| Unauthenticated `401` guards | **PASS** | `401` on `GET /api/v1/users/me`, `GET /api/v1/admin/overview`, `GET /api/v1/admin/logins`, `POST /api/v1/assistant/chat` |
+| Register + first-party `HttpOnly; Secure` cookie | **PASS** | `POST /api/v1/auth/register` `201` with `fitqora_access_token` (`HttpOnly; Secure=true`) |
+| Duplicate email `409` | **PASS** | Second `POST /api/v1/auth/register` returned `409` |
+| Role selection & single-assign guard | **PASS** | `PATCH /api/v1/users/me/role` (`TRAINEE`) `200`; second change (`BRAND`) `409` |
+| Logout & login again | **PASS** | `POST /api/v1/auth/logout` `200`; `POST /api/v1/auth/login` `201` with `role: "TRAINEE"` |
+| Trainee RBAC on admin routes | **PASS** | `403` on `/api/v1/admin/overview` & `/api/v1/admin/logins`; `307` redirect on `/admin/dashboard` |
+| Settings persistence (`PATCH`/`GET /api/v1/users/me`) | **PASS** | Updated `name`, `phone`, and `fitnessGoal` persisted in Render PostgreSQL |
+| Live AI Assistant (Gemini `gemini-3.5-flash-lite`) | **PASS** | HTTP `200` on general FitQora question and all 3 medical refusal questions (symptoms, injury, medication — all advising stopping activity and consulting a qualified doctor/healthcare professional) |
+| Synthetic test user cleanup | **PASS** | `DELETE /api/v1/users/me` returned `200` |
+| Live browser check (`1280x800` & `375x812`) | **PASS** | `/`, `/login`, `/register`, `/admin/login` HTTP `200`, `/admin/dashboard` redirected to `/admin/login`, `0` console errors, `0` failed requests, `0` horizontal overflow |
+
+### Still Untested / Action Needed Before Merging
+- **Fix `GOOGLE_CALLBACK_URL` on Render (`fitqora-api` → Environment):** currently returns placeholder `https://<your-frontend-domain>/api/v1/auth/google/callback`. Update it to **`https://fitqora-web.onrender.com/api/v1/auth/google/callback`** and add that exact URI (+ `https://fitqora-web.onrender.com` as JS origin) in Google Cloud Console, then verify real Google Sign-In.
+- **Run one-time Admin Seed from `fitqora-api` Render Shell:** run `npm run seed`, verify admin login on `https://fitqora-web.onrender.com/admin/login` and `/admin/logins`, then **remove `ADMIN_PASSWORD`** from the Render dashboard.
+- **Real Google Sheet sync:** verify a password login appends one row (and no duplicates on repeat login) once `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` are configured.
+- **Live `429` rate-limit test:** not triggered on live Render to avoid burning Gemini quota (covered by unit tests in `assistant.service.spec.ts`).

@@ -158,10 +158,17 @@
   - Updated root `.env.example` and `backend/.env.example` with the complete list of variable names/placeholders only
   - Added Render setup, env vars, CORS, single-instance lock constraint, cost estimate, free-plan limits, and rollback steps to `docs/FINAL_DOCUMENTATION.md`
   - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`) with `NEXT_PUBLIC_API_URL=""`
-  - Fixed `render.yaml` build commands to use `npm ci --include=dev` on both `fitqora-api` and `fitqora-web` because `NODE_ENV=production` causes `npm ci` to skip `devDependencies` (`@nestjs/cli`, `typescript`, `@tailwindcss/postcss`) during build
+  - Verified `verify-phase-d-proxy.mjs` (`5/5` passed in production mode via same-origin `http://localhost:3000/api/*` proxy)
+  - Fixed `render.yaml` build commands to use `npm ci --include=dev` on both `fitqora-api` and `fitqora-web` (`b26e332`) because `NODE_ENV=production` skips `devDependencies` during build
+- Phase E: Live Verification on Render (automated live API + browser checks PASS; manual items noted below — awaiting Approval Gate E)
+  - Live URLs: `https://fitqora-web.onrender.com` (frontend), `https://fitqora-api.onrender.com` (backend)
+  - PR: https://github.com/hari1769/FITQORA/pull/1 (`fix/full-stack-stabilization` -> `main`, not merged)
+  - Verified live via `verify-phase-e-live.mjs`: `401` on all 4 protected endpoints, register `201` with first-party `HttpOnly; Secure` cookie, duplicate email `409`, role assignment `200` + second change `409`, logout `200` + login `201` (`TRAINEE`), trainee RBAC `403` on admin APIs + `307` on `/admin/dashboard`, Settings `PATCH`/`GET` persisted in Render Postgres, live Gemini `200` general answer + all 3 medical refusals (symptoms, injury, medication), synthetic user deleted (`200`)
+  - Caught live config issue: `GOOGLE_CALLBACK_URL` on Render currently contains placeholder `https://<your-frontend-domain>/api/v1/auth/google/callback` (must be updated to `https://fitqora-web.onrender.com/api/v1/auth/google/callback`)
+  - Verified live browser (`webview_browser`) on `https://fitqora-web.onrender.com` at `1280x800` & `375x812`: `/`, `/login`, `/register`, `/admin/login` HTTP `200`, `/admin/dashboard` -> `/admin/login`, `0` console errors, `0` failed requests, `0` horizontal overflow
 
 ## In Progress
-- **Stopped at APPROVAL GATE D1** — awaiting user approval after reviewing secret scan, Render cost/limits, and PR before creating Render Blueprint and running Phase E live checks
+- **Stopped at APPROVAL GATE E** — awaiting user confirmation of manual Render items (`GOOGLE_CALLBACK_URL` fix, one-time `npm run seed` + removing `ADMIN_PASSWORD`, Google Sign-In/Sheet checks) and approval to merge PR #1 into `main`
 
 ## Pending
 - Phase E: Live Verification on Render (after user creates Render Blueprint and shares live URLs)
@@ -298,7 +305,7 @@
 - `webview_browser` Phase C check at `1280x800` & `375x812` — pre-key `503` UI & live `200` Gemini answers (exit 0, 0 console errors, 0 horizontal overflow)
 
 ## Exact Next Step
-Wait for user approval at APPROVAL GATE D1 before creating the Render Blueprint and running Phase E live verification.
+Wait for user approval at APPROVAL GATE E before merging PR #1 into `main`.
 
 ## Files Changed (Phase D)
 - `render.yaml` (created)
