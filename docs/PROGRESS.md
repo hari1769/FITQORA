@@ -132,11 +132,20 @@
   - Verified `verify-phase-g.mjs` with `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` unset (`401` unauth, `201` trainee password login, `403` trainee on `/admin/logins`, `201` admin login, `200` admin paginated `/admin/logins` returning `PASSWORD` events with no `password`/`googleId` fields)
   - *Manual items remaining:* real Google OAuth login writing a `GOOGLE` `LoginEvent` row, and real Google Sheet sync after configuring `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON`
 
+- Phase G schema & generated client (committed separately at `be776f2`):
+  - Checked `git show --stat 43a6c99` and confirmed `backend/prisma/schema.prisma` and the 9 shared `backend/src/generated/prisma/*` files were omitted from `43a6c99`
+  - Committed `be776f2` (`Phase G schema and generated client`) containing only `LoginMethod`, `LoginEvent`, `SheetSyncState`, `User.loginEvents`, and the regenerated Prisma client
+  - Verified on `be776f2` alone: `backend` build (exit 0), `backend` tests (`17/17` files, `104/104` tests), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`)
+- Profile fields saved to database (committed separately at `2a10e3f`):
+  - Added nullable `phone` and `fitnessGoal` columns to `User` (`20261229040500_add_user_phone_and_fitness_goal`), exposed them in `SAFE_USER_SELECT`, `UpdateMeDto`, and `UsersService.updateMe` (empty string maps to `null`), wired `traineeService.updateProfile` to `PATCH /api/v1/users/me`, hydrated them in `authService.ts`, and removed the temporary client-side notice in `SettingsPanel.tsx`
+  - Verified on `2a10e3f`: `backend` build (exit 0), `backend` tests (`17/17` files, `105/105` tests), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`)
+  - Restarted backend (`http://localhost:3001` -> `200 {"authenticated":false,"user":null}`) and frontend (`http://localhost:3000/login` -> `200`)
+  - Verified Settings persistence in `webview_browser` at `1280x800` and `375x812` (`0` console errors, `0` horizontal overflow): updated name, phone, and fitness goal, saved (`"Changes saved to your account."`), reloaded at both viewports, confirmed all values persisted in PostgreSQL (`profile_check_ui@example.com` row verified and deleted afterwards)
+
 ## In Progress
-- **Stopped after Phase G commit** — awaiting user review before Phase H or Phase D; uncommitted `User.phone`/`User.fitnessGoal` Settings persistence fix remains held separately in the working tree
+- **Stopped before Phase H** — ready for user's real Google login / Google Sheet checks or Phase H kickoff
 
 ## Pending
-- **Held uncommitted change (for separate review/commit):** `User.phone` / `User.fitnessGoal` Settings persistence fix (`20261229040500_add_user_phone_and_fitness_goal`)
 - User manual verification of Phase F real Google consent flow (new Google account -> `/role-selection`, existing non-admin email -> linked without duplicate, existing `ADMIN` email -> `/login?error=admin_password_required`)
 - User manual verification of Phase G real `GOOGLE` `LoginEvent` row & real Google Sheet sync (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`)
 - Phase H: Navigation and User Experience
@@ -274,7 +283,7 @@
 - `webview_browser` Phase C check at `1280x800` & `375x812` — pre-key `503` UI & live `200` Gemini answers (exit 0, 0 console errors, 0 horizontal overflow)
 
 ## Exact Next Step
-Stop after Phase G commit — wait for user review of Phase G (and separate review of the held `User.phone`/`User.fitnessGoal` Settings persistence fix) before starting Phase H or Phase D.
+Stop before Phase H — wait for user's real Google login / Google Sheet checks or approval to start Phase H.
 
 ## Files Changed (Phase G)
 - `backend/.env.example`
