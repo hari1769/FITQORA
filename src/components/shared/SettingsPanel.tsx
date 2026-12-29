@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { InputField } from "@/components/ui/InputField";
-import { PreviewNotice } from "@/components/common/PreviewNotice";
 import { useSession } from "@/context/SessionContext";
 import { validateEmail, validateRequired } from "@/utils/validation";
 
@@ -31,6 +30,15 @@ export function SettingsPanel({ roleContextLabel }: { roleContextLabel: string }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    setFirstName(currentUser.firstName ?? "");
+    setLastName(currentUser.lastName ?? "");
+    setEmail(currentUser.email ?? "");
+    setPhone(currentUser.phone ?? "");
+    setFitnessGoal(currentUser.fitnessGoal ?? "");
+  }, [currentUser]);
 
   const initials = `${firstName?.[0] ?? "F"}${lastName?.[0] ?? "Q"}`.toUpperCase();
 
@@ -61,7 +69,7 @@ export function SettingsPanel({ roleContextLabel }: { roleContextLabel: string }
     setSaving(false);
 
     if (res.ok) {
-      setSavedNotice("Changes saved to your temporary browser session.");
+      setSavedNotice("Changes saved to your account.");
     } else {
       setSavedNotice(res.error || "Unable to save changes.");
     }
@@ -85,8 +93,6 @@ export function SettingsPanel({ roleContextLabel }: { roleContextLabel: string }
           Save changes
         </Button>
       </div>
-
-      <PreviewNotice message="Profile edits are stored in temporary client-side session state only until a REST API backend is connected." />
 
       {savedNotice && (
         <div className="flex items-center gap-2 rounded-xl border border-[#FF8A00]/40 bg-[#FF8A00]/10 px-4 py-2.5 text-xs font-medium text-[#FF9D16]">
@@ -254,9 +260,9 @@ export function SettingsPanel({ roleContextLabel }: { roleContextLabel: string }
             <div className="space-y-3">
               <h2 className="text-base font-bold text-white">Privacy</h2>
               <p className="text-xs leading-relaxed text-[#B8B0A8]">
-                This frontend build keeps all entered profile, workout, booking, and listing data
-                strictly inside temporary browser memory and <code className="text-[#FF9D16]">sessionStorage</code>.
-                Clearing your browser session or logging out clears active session credentials.
+                Your account profile details (name, email, phone, and fitness goal) are saved to
+                the database and authenticated via an <code className="text-[#FF9D16]">httpOnly</code>{" "}
+                session cookie. Notification preferences are stored in your browser session.
               </p>
             </div>
           )}

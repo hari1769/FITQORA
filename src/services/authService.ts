@@ -25,6 +25,8 @@ interface BackendUser {
   id: string;
   name: string;
   email: string;
+  phone?: string | null;
+  fitnessGoal?: string | null;
   role?: BackendUserRole | null;
   createdAt?: string;
 }
@@ -73,7 +75,8 @@ function toSessionUser(user: BackendUser, rememberMe: boolean): SessionUser {
     firstName,
     lastName,
     email: user.email,
-    phone: "",
+    phone: user.phone ?? "",
+    fitnessGoal: user.fitnessGoal ?? "",
     role: mapBackendRole(user.role),
     rememberMe,
     onboardingCompleted: false,

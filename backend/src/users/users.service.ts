@@ -36,7 +36,12 @@ export class UsersService {
   }
 
   async updateMe(userId: string, dto: UpdateMeDto): Promise<SafeUser> {
-    const data: { name?: string; email?: string } = {};
+    const data: {
+      name?: string;
+      email?: string;
+      phone?: string | null;
+      fitnessGoal?: string | null;
+    } = {};
 
     if (dto.name !== undefined) {
       data.name = dto.name;
@@ -46,9 +51,17 @@ export class UsersService {
       data.email = dto.email;
     }
 
+    if (dto.phone !== undefined) {
+      data.phone = dto.phone === '' ? null : dto.phone;
+    }
+
+    if (dto.fitnessGoal !== undefined) {
+      data.fitnessGoal = dto.fitnessGoal === '' ? null : dto.fitnessGoal;
+    }
+
     if (Object.keys(data).length === 0) {
       throw new BadRequestException(
-        'Provide at least one field to update: name or email',
+        'Provide at least one field to update: name, email, phone, or fitnessGoal',
       );
     }
 

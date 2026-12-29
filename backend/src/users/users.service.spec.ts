@@ -28,6 +28,8 @@ describe('UsersService', () => {
     id: 'u1',
     name: 'Alice',
     email: 'alice@example.com',
+    phone: null,
+    fitnessGoal: null,
     role: null,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -97,6 +99,35 @@ describe('UsersService', () => {
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { name: 'Alice B', email: 'alice.b@example.com' },
+      select: SAFE_USER_SELECT,
+    });
+  });
+
+  it('updates phone and fitnessGoal and maps empty strings to null', async () => {
+    const updated = {
+      ...safeUser,
+      phone: '+91 98765 43210',
+      fitnessGoal: 'Train 4x weekly',
+    };
+    prisma.user.update.mockResolvedValueOnce(updated);
+
+    const result = await service.updateMe('u1', {
+      phone: '+91 98765 43210',
+      fitnessGoal: 'Train 4x weekly',
+    });
+
+    expect(result).toEqual(updated);
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { phone: '+91 98765 43210', fitnessGoal: 'Train 4x weekly' },
+      select: SAFE_USER_SELECT,
+    });
+
+    prisma.user.update.mockResolvedValueOnce(safeUser);
+    await service.updateMe('u1', { phone: '', fitnessGoal: '' });
+    expect(prisma.user.update).toHaveBeenLastCalledWith({
+      where: { id: 'u1' },
+      data: { phone: null, fitnessGoal: null },
       select: SAFE_USER_SELECT,
     });
   });

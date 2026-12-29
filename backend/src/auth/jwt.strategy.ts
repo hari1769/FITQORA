@@ -17,6 +17,8 @@ export const SAFE_USER_SELECT = {
   id: true,
   name: true,
   email: true,
+  phone: true,
+  fitnessGoal: true,
   role: true,
   createdAt: true,
   updatedAt: true,
@@ -26,6 +28,8 @@ export interface SafeUser {
   id: string;
   name: string;
   email: string;
+  phone: string | null;
+  fitnessGoal: string | null;
   role: UserRole | null;
   createdAt: Date;
   updatedAt: Date;

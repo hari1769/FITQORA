@@ -11,6 +11,14 @@ export interface TraineeStatsSummary {
   totalSpentInr: number;
 }
 
+interface BackendUserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  fitnessGoal?: string | null;
+}
+
 export const traineeService = {
   async computeSummary(
     workouts: LoggedWorkout[],
@@ -39,10 +47,42 @@ export const traineeService = {
     user: SessionUser,
     updates: Pick<SessionUser, "firstName" | "lastName" | "email" | "phone" | "fitnessGoal">
   ): Promise<ApiResponse<SessionUser>> {
-    return restClient.executeLocal(() => ({
-      ...user,
-      ...updates,
-      fullName: [updates.firstName, updates.lastName].filter(Boolean).join(" "),
-    }));
+    const fullName = [updates.firstName, updates.lastName]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(" ");
+
+    const res = await restClient.request<BackendUserProfile>({
+      method: "PATCH",
+      path: "/api/v1/users/me",
+      auth: true,
+      body: {
+        name: fullName,
+        email: updates.email.trim(),
+        phone: updates.phone.trim(),
+        fitnessGoal: (updates.fitnessGoal ?? "").trim(),
+      },
+    });
+
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error || "Unable to save profile changes." };
+    }
+
+    const parts = res.data.name.trim().split(/\s+/).filter(Boolean);
+    const firstName = parts[0] ?? updates.firstName.trim();
+    const lastName = parts.slice(1).join(" ");
+
+    return {
+      ok: true,
+      data: {
+        ...user,
+        fullName: res.data.name.trim(),
+        firstName,
+        lastName,
+        email: res.data.email,
+        phone: res.data.phone ?? "",
+        fitnessGoal: res.data.fitnessGoal ?? "",
+      },
+    };
   },
 };
