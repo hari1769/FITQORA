@@ -54,7 +54,9 @@ export const ModelName = {
   User: 'User',
   TrainerProfile: 'TrainerProfile',
   BrandProfile: 'BrandProfile',
-  AssistantChatLog: 'AssistantChatLog'
+  AssistantChatLog: 'AssistantChatLog',
+  LoginEvent: 'LoginEvent',
+  SheetSyncState: 'SheetSyncState'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -129,6 +131,26 @@ export const AssistantChatLogScalarFieldEnum = {
 } as const
 
 export type AssistantChatLogScalarFieldEnum = (typeof AssistantChatLogScalarFieldEnum)[keyof typeof AssistantChatLogScalarFieldEnum]
+
+
+export const LoginEventScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  method: 'method',
+  createdAt: 'createdAt'
+} as const
+
+export type LoginEventScalarFieldEnum = (typeof LoginEventScalarFieldEnum)[keyof typeof LoginEventScalarFieldEnum]
+
+
+export const SheetSyncStateScalarFieldEnum = {
+  id: 'id',
+  lastSyncedAt: 'lastSyncedAt',
+  lastSyncedId: 'lastSyncedId',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SheetSyncStateScalarFieldEnum = (typeof SheetSyncStateScalarFieldEnum)[keyof typeof SheetSyncStateScalarFieldEnum]
 
 
 export const SortOrder = {

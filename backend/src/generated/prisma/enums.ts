@@ -17,3 +17,11 @@ export const UserRole = {
 } as const
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole]
+
+
+export const LoginMethod = {
+  PASSWORD: 'PASSWORD',
+  GOOGLE: 'GOOGLE'
+} as const
+
+export type LoginMethod = (typeof LoginMethod)[keyof typeof LoginMethod]

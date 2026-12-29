@@ -61,3 +61,13 @@ export type BrandProfile = Prisma.BrandProfileModel
  * 
  */
 export type AssistantChatLog = Prisma.AssistantChatLogModel
+/**
+ * Model LoginEvent
+ * 
+ */
+export type LoginEvent = Prisma.LoginEventModel
+/**
+ * Model SheetSyncState
+ * 
+ */
+export type SheetSyncState = Prisma.SheetSyncStateModel

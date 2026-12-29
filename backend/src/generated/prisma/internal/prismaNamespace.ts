@@ -400,7 +400,9 @@ export const ModelName = {
   User: 'User',
   TrainerProfile: 'TrainerProfile',
   BrandProfile: 'BrandProfile',
-  AssistantChatLog: 'AssistantChatLog'
+  AssistantChatLog: 'AssistantChatLog',
+  LoginEvent: 'LoginEvent',
+  SheetSyncState: 'SheetSyncState'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -416,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "trainerProfile" | "brandProfile" | "assistantChatLog"
+    modelProps: "user" | "trainerProfile" | "brandProfile" | "assistantChatLog" | "loginEvent" | "sheetSyncState"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -716,6 +718,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    LoginEvent: {
+      payload: Prisma.$LoginEventPayload<ExtArgs>
+      fields: Prisma.LoginEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LoginEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LoginEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>
+        }
+        findFirst: {
+          args: Prisma.LoginEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LoginEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>
+        }
+        findMany: {
+          args: Prisma.LoginEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>[]
+        }
+        create: {
+          args: Prisma.LoginEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>
+        }
+        createMany: {
+          args: Prisma.LoginEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LoginEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>[]
+        }
+        delete: {
+          args: Prisma.LoginEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>
+        }
+        update: {
+          args: Prisma.LoginEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.LoginEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LoginEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LoginEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.LoginEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginEventPayload>
+        }
+        aggregate: {
+          args: Prisma.LoginEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLoginEvent>
+        }
+        groupBy: {
+          args: Prisma.LoginEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LoginEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LoginEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LoginEventCountAggregateOutputType> | number
+        }
+      }
+    }
+    SheetSyncState: {
+      payload: Prisma.$SheetSyncStatePayload<ExtArgs>
+      fields: Prisma.SheetSyncStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SheetSyncStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SheetSyncStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>
+        }
+        findFirst: {
+          args: Prisma.SheetSyncStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SheetSyncStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>
+        }
+        findMany: {
+          args: Prisma.SheetSyncStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>[]
+        }
+        create: {
+          args: Prisma.SheetSyncStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>
+        }
+        createMany: {
+          args: Prisma.SheetSyncStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SheetSyncStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>[]
+        }
+        delete: {
+          args: Prisma.SheetSyncStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>
+        }
+        update: {
+          args: Prisma.SheetSyncStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.SheetSyncStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SheetSyncStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SheetSyncStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.SheetSyncStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SheetSyncStatePayload>
+        }
+        aggregate: {
+          args: Prisma.SheetSyncStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSheetSyncState>
+        }
+        groupBy: {
+          args: Prisma.SheetSyncStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SheetSyncStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SheetSyncStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SheetSyncStateCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -813,6 +963,26 @@ export const AssistantChatLogScalarFieldEnum = {
 export type AssistantChatLogScalarFieldEnum = (typeof AssistantChatLogScalarFieldEnum)[keyof typeof AssistantChatLogScalarFieldEnum]
 
 
+export const LoginEventScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  method: 'method',
+  createdAt: 'createdAt'
+} as const
+
+export type LoginEventScalarFieldEnum = (typeof LoginEventScalarFieldEnum)[keyof typeof LoginEventScalarFieldEnum]
+
+
+export const SheetSyncStateScalarFieldEnum = {
+  id: 'id',
+  lastSyncedAt: 'lastSyncedAt',
+  lastSyncedId: 'lastSyncedId',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SheetSyncStateScalarFieldEnum = (typeof SheetSyncStateScalarFieldEnum)[keyof typeof SheetSyncStateScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -896,6 +1066,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'LoginMethod'
+ */
+export type EnumLoginMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LoginMethod'>
+    
+
+
+/**
+ * Reference to a field of type 'LoginMethod[]'
+ */
+export type ListEnumLoginMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LoginMethod[]'>
     
 
 
@@ -1067,6 +1251,8 @@ export type GlobalOmitConfig = {
   trainerProfile?: Prisma.TrainerProfileOmit
   brandProfile?: Prisma.BrandProfileOmit
   assistantChatLog?: Prisma.AssistantChatLogOmit
+  loginEvent?: Prisma.LoginEventOmit
+  sheetSyncState?: Prisma.SheetSyncStateOmit
 }
 
 /* Types for Logging */

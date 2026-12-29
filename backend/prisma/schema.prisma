@@ -19,6 +19,11 @@ enum UserRole {
   ADMIN
 }
 
+enum LoginMethod {
+  PASSWORD
+  GOOGLE
+}
+
 model User {
   id                String             @id @default(uuid())
   name              String
@@ -31,6 +36,7 @@ model User {
   trainerProfile    TrainerProfile?
   brandProfile      BrandProfile?
   assistantChatLogs AssistantChatLog[]
+  loginEvents       LoginEvent[]
 }
 
 model TrainerProfile {
@@ -71,4 +77,21 @@ model AssistantChatLog {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+model LoginEvent {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method    LoginMethod
+  createdAt DateTime    @default(now())
+
+  @@index([createdAt, id])
+}
+
+model SheetSyncState {
+  id           String    @id @default("login_events")
+  lastSyncedAt DateTime?
+  lastSyncedId String?
+  updatedAt    DateTime  @updatedAt
 }

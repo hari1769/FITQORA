@@ -209,6 +209,7 @@ export type UserWhereInput = {
   trainerProfile?: Prisma.XOR<Prisma.TrainerProfileNullableScalarRelationFilter, Prisma.TrainerProfileWhereInput> | null
   brandProfile?: Prisma.XOR<Prisma.BrandProfileNullableScalarRelationFilter, Prisma.BrandProfileWhereInput> | null
   assistantChatLogs?: Prisma.AssistantChatLogListRelationFilter
+  loginEvents?: Prisma.LoginEventListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -223,6 +224,7 @@ export type UserOrderByWithRelationInput = {
   trainerProfile?: Prisma.TrainerProfileOrderByWithRelationInput
   brandProfile?: Prisma.BrandProfileOrderByWithRelationInput
   assistantChatLogs?: Prisma.AssistantChatLogOrderByRelationAggregateInput
+  loginEvents?: Prisma.LoginEventOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -240,6 +242,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   trainerProfile?: Prisma.XOR<Prisma.TrainerProfileNullableScalarRelationFilter, Prisma.TrainerProfileWhereInput> | null
   brandProfile?: Prisma.XOR<Prisma.BrandProfileNullableScalarRelationFilter, Prisma.BrandProfileWhereInput> | null
   assistantChatLogs?: Prisma.AssistantChatLogListRelationFilter
+  loginEvents?: Prisma.LoginEventListRelationFilter
 }, "id" | "email" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
@@ -282,6 +285,7 @@ export type UserCreateInput = {
   trainerProfile?: Prisma.TrainerProfileCreateNestedOneWithoutUserInput
   brandProfile?: Prisma.BrandProfileCreateNestedOneWithoutUserInput
   assistantChatLogs?: Prisma.AssistantChatLogCreateNestedManyWithoutUserInput
+  loginEvents?: Prisma.LoginEventCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -296,6 +300,7 @@ export type UserUncheckedCreateInput = {
   trainerProfile?: Prisma.TrainerProfileUncheckedCreateNestedOneWithoutUserInput
   brandProfile?: Prisma.BrandProfileUncheckedCreateNestedOneWithoutUserInput
   assistantChatLogs?: Prisma.AssistantChatLogUncheckedCreateNestedManyWithoutUserInput
+  loginEvents?: Prisma.LoginEventUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -310,6 +315,7 @@ export type UserUpdateInput = {
   trainerProfile?: Prisma.TrainerProfileUpdateOneWithoutUserNestedInput
   brandProfile?: Prisma.BrandProfileUpdateOneWithoutUserNestedInput
   assistantChatLogs?: Prisma.AssistantChatLogUpdateManyWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -324,6 +330,7 @@ export type UserUncheckedUpdateInput = {
   trainerProfile?: Prisma.TrainerProfileUncheckedUpdateOneWithoutUserNestedInput
   brandProfile?: Prisma.BrandProfileUncheckedUpdateOneWithoutUserNestedInput
   assistantChatLogs?: Prisma.AssistantChatLogUncheckedUpdateManyWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -455,6 +462,20 @@ export type UserUpdateOneRequiredWithoutAssistantChatLogsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAssistantChatLogsInput, Prisma.UserUpdateWithoutAssistantChatLogsInput>, Prisma.UserUncheckedUpdateWithoutAssistantChatLogsInput>
 }
 
+export type UserCreateNestedOneWithoutLoginEventsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLoginEventsInput, Prisma.UserUncheckedCreateWithoutLoginEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLoginEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutLoginEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLoginEventsInput, Prisma.UserUncheckedCreateWithoutLoginEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLoginEventsInput
+  upsert?: Prisma.UserUpsertWithoutLoginEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutLoginEventsInput, Prisma.UserUpdateWithoutLoginEventsInput>, Prisma.UserUncheckedUpdateWithoutLoginEventsInput>
+}
+
 export type UserCreateWithoutTrainerProfileInput = {
   id?: string
   name: string
@@ -466,6 +487,7 @@ export type UserCreateWithoutTrainerProfileInput = {
   updatedAt?: Date | string
   brandProfile?: Prisma.BrandProfileCreateNestedOneWithoutUserInput
   assistantChatLogs?: Prisma.AssistantChatLogCreateNestedManyWithoutUserInput
+  loginEvents?: Prisma.LoginEventCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTrainerProfileInput = {
@@ -479,6 +501,7 @@ export type UserUncheckedCreateWithoutTrainerProfileInput = {
   updatedAt?: Date | string
   brandProfile?: Prisma.BrandProfileUncheckedCreateNestedOneWithoutUserInput
   assistantChatLogs?: Prisma.AssistantChatLogUncheckedCreateNestedManyWithoutUserInput
+  loginEvents?: Prisma.LoginEventUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTrainerProfileInput = {
@@ -508,6 +531,7 @@ export type UserUpdateWithoutTrainerProfileInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   brandProfile?: Prisma.BrandProfileUpdateOneWithoutUserNestedInput
   assistantChatLogs?: Prisma.AssistantChatLogUpdateManyWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTrainerProfileInput = {
@@ -521,6 +545,7 @@ export type UserUncheckedUpdateWithoutTrainerProfileInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   brandProfile?: Prisma.BrandProfileUncheckedUpdateOneWithoutUserNestedInput
   assistantChatLogs?: Prisma.AssistantChatLogUncheckedUpdateManyWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBrandProfileInput = {
@@ -534,6 +559,7 @@ export type UserCreateWithoutBrandProfileInput = {
   updatedAt?: Date | string
   trainerProfile?: Prisma.TrainerProfileCreateNestedOneWithoutUserInput
   assistantChatLogs?: Prisma.AssistantChatLogCreateNestedManyWithoutUserInput
+  loginEvents?: Prisma.LoginEventCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBrandProfileInput = {
@@ -547,6 +573,7 @@ export type UserUncheckedCreateWithoutBrandProfileInput = {
   updatedAt?: Date | string
   trainerProfile?: Prisma.TrainerProfileUncheckedCreateNestedOneWithoutUserInput
   assistantChatLogs?: Prisma.AssistantChatLogUncheckedCreateNestedManyWithoutUserInput
+  loginEvents?: Prisma.LoginEventUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBrandProfileInput = {
@@ -576,6 +603,7 @@ export type UserUpdateWithoutBrandProfileInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   trainerProfile?: Prisma.TrainerProfileUpdateOneWithoutUserNestedInput
   assistantChatLogs?: Prisma.AssistantChatLogUpdateManyWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBrandProfileInput = {
@@ -589,6 +617,7 @@ export type UserUncheckedUpdateWithoutBrandProfileInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   trainerProfile?: Prisma.TrainerProfileUncheckedUpdateOneWithoutUserNestedInput
   assistantChatLogs?: Prisma.AssistantChatLogUncheckedUpdateManyWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAssistantChatLogsInput = {
@@ -602,6 +631,7 @@ export type UserCreateWithoutAssistantChatLogsInput = {
   updatedAt?: Date | string
   trainerProfile?: Prisma.TrainerProfileCreateNestedOneWithoutUserInput
   brandProfile?: Prisma.BrandProfileCreateNestedOneWithoutUserInput
+  loginEvents?: Prisma.LoginEventCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAssistantChatLogsInput = {
@@ -615,6 +645,7 @@ export type UserUncheckedCreateWithoutAssistantChatLogsInput = {
   updatedAt?: Date | string
   trainerProfile?: Prisma.TrainerProfileUncheckedCreateNestedOneWithoutUserInput
   brandProfile?: Prisma.BrandProfileUncheckedCreateNestedOneWithoutUserInput
+  loginEvents?: Prisma.LoginEventUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAssistantChatLogsInput = {
@@ -644,6 +675,7 @@ export type UserUpdateWithoutAssistantChatLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   trainerProfile?: Prisma.TrainerProfileUpdateOneWithoutUserNestedInput
   brandProfile?: Prisma.BrandProfileUpdateOneWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAssistantChatLogsInput = {
@@ -657,6 +689,79 @@ export type UserUncheckedUpdateWithoutAssistantChatLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   trainerProfile?: Prisma.TrainerProfileUncheckedUpdateOneWithoutUserNestedInput
   brandProfile?: Prisma.BrandProfileUncheckedUpdateOneWithoutUserNestedInput
+  loginEvents?: Prisma.LoginEventUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutLoginEventsInput = {
+  id?: string
+  name: string
+  email: string
+  password?: string | null
+  googleId?: string | null
+  role?: $Enums.UserRole | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  trainerProfile?: Prisma.TrainerProfileCreateNestedOneWithoutUserInput
+  brandProfile?: Prisma.BrandProfileCreateNestedOneWithoutUserInput
+  assistantChatLogs?: Prisma.AssistantChatLogCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutLoginEventsInput = {
+  id?: string
+  name: string
+  email: string
+  password?: string | null
+  googleId?: string | null
+  role?: $Enums.UserRole | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  trainerProfile?: Prisma.TrainerProfileUncheckedCreateNestedOneWithoutUserInput
+  brandProfile?: Prisma.BrandProfileUncheckedCreateNestedOneWithoutUserInput
+  assistantChatLogs?: Prisma.AssistantChatLogUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutLoginEventsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutLoginEventsInput, Prisma.UserUncheckedCreateWithoutLoginEventsInput>
+}
+
+export type UserUpsertWithoutLoginEventsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutLoginEventsInput, Prisma.UserUncheckedUpdateWithoutLoginEventsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutLoginEventsInput, Prisma.UserUncheckedCreateWithoutLoginEventsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutLoginEventsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutLoginEventsInput, Prisma.UserUncheckedUpdateWithoutLoginEventsInput>
+}
+
+export type UserUpdateWithoutLoginEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableEnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  trainerProfile?: Prisma.TrainerProfileUpdateOneWithoutUserNestedInput
+  brandProfile?: Prisma.BrandProfileUpdateOneWithoutUserNestedInput
+  assistantChatLogs?: Prisma.AssistantChatLogUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutLoginEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.NullableEnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  trainerProfile?: Prisma.TrainerProfileUncheckedUpdateOneWithoutUserNestedInput
+  brandProfile?: Prisma.BrandProfileUncheckedUpdateOneWithoutUserNestedInput
+  assistantChatLogs?: Prisma.AssistantChatLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -666,10 +771,12 @@ export type UserUncheckedUpdateWithoutAssistantChatLogsInput = {
 
 export type UserCountOutputType = {
   assistantChatLogs: number
+  loginEvents: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   assistantChatLogs?: boolean | UserCountOutputTypeCountAssistantChatLogsArgs
+  loginEvents?: boolean | UserCountOutputTypeCountLoginEventsArgs
 }
 
 /**
@@ -689,6 +796,13 @@ export type UserCountOutputTypeCountAssistantChatLogsArgs<ExtArgs extends runtim
   where?: Prisma.AssistantChatLogWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountLoginEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LoginEventWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -702,6 +816,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   trainerProfile?: boolean | Prisma.User$trainerProfileArgs<ExtArgs>
   brandProfile?: boolean | Prisma.User$brandProfileArgs<ExtArgs>
   assistantChatLogs?: boolean | Prisma.User$assistantChatLogsArgs<ExtArgs>
+  loginEvents?: boolean | Prisma.User$loginEventsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -743,6 +858,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   trainerProfile?: boolean | Prisma.User$trainerProfileArgs<ExtArgs>
   brandProfile?: boolean | Prisma.User$brandProfileArgs<ExtArgs>
   assistantChatLogs?: boolean | Prisma.User$assistantChatLogsArgs<ExtArgs>
+  loginEvents?: boolean | Prisma.User$loginEventsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -754,6 +870,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     trainerProfile: Prisma.$TrainerProfilePayload<ExtArgs> | null
     brandProfile: Prisma.$BrandProfilePayload<ExtArgs> | null
     assistantChatLogs: Prisma.$AssistantChatLogPayload<ExtArgs>[]
+    loginEvents: Prisma.$LoginEventPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1161,6 +1278,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   trainerProfile<T extends Prisma.User$trainerProfileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$trainerProfileArgs<ExtArgs>>): Prisma.Prisma__TrainerProfileClient<runtime.Types.Result.GetResult<Prisma.$TrainerProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   brandProfile<T extends Prisma.User$brandProfileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$brandProfileArgs<ExtArgs>>): Prisma.Prisma__BrandProfileClient<runtime.Types.Result.GetResult<Prisma.$BrandProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   assistantChatLogs<T extends Prisma.User$assistantChatLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$assistantChatLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssistantChatLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  loginEvents<T extends Prisma.User$loginEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$loginEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoginEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1650,6 +1768,30 @@ export type User$assistantChatLogsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.AssistantChatLogScalarFieldEnum | Prisma.AssistantChatLogScalarFieldEnum[]
+}
+
+/**
+ * User.loginEvents
+ */
+export type User$loginEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LoginEvent
+   */
+  select?: Prisma.LoginEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LoginEvent
+   */
+  omit?: Prisma.LoginEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LoginEventInclude<ExtArgs> | null
+  where?: Prisma.LoginEventWhereInput
+  orderBy?: Prisma.LoginEventOrderByWithRelationInput | Prisma.LoginEventOrderByWithRelationInput[]
+  cursor?: Prisma.LoginEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LoginEventScalarFieldEnum | Prisma.LoginEventScalarFieldEnum[]
 }
 
 /**
