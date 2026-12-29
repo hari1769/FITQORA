@@ -454,10 +454,6 @@ export type BrandProfileUncheckedUpdateOneWithoutUserNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BrandProfileUpdateToOneWithWhereWithoutUserInput, Prisma.BrandProfileUpdateWithoutUserInput>, Prisma.BrandProfileUncheckedUpdateWithoutUserInput>
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type BrandProfileCreateWithoutUserInput = {
   id?: string
   businessName: string

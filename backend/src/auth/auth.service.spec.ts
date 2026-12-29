@@ -1,4 +1,8 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
@@ -11,6 +15,7 @@ describe('AuthService', () => {
     user: {
       findUnique: ReturnType<typeof vi.fn>;
       create: ReturnType<typeof vi.fn>;
+      update: ReturnType<typeof vi.fn>;
     };
   };
   let jwtService: {
@@ -23,6 +28,7 @@ describe('AuthService', () => {
       user: {
         findUnique: vi.fn(),
         create: vi.fn(),
+        update: vi.fn(),
       },
     };
     jwtService = {
@@ -179,5 +185,188 @@ describe('AuthService', () => {
       authenticated: true,
       user: safeUser,
     });
+  });
+
+  it('rejects password login with 401 for Google-only users (password null)', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'user-g1',
+      name: 'Google User',
+      email: 'g@example.com',
+      role: null,
+      password: null,
+      googleId: 'google-1',
+    });
+
+    await expect(service.login('g@example.com', 'secret123')).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it('creates a new user with null password and null role on first Google login', async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(null) // by googleId
+      .mockResolvedValueOnce(null); // by email
+    prisma.user.create.mockResolvedValue({
+      id: 'user-new-g',
+      name: 'New Google User',
+      email: 'newg@example.com',
+      password: null,
+      googleId: 'google-new',
+      role: null,
+    });
+
+    const result = await service.loginWithGoogle({
+      googleId: 'google-new',
+      email: 'NewG@Example.com',
+      name: 'New Google User',
+      emailVerified: true,
+    });
+
+    expect(prisma.user.create).toHaveBeenCalledWith({
+      data: {
+        name: 'New Google User',
+        email: 'newg@example.com',
+        password: null,
+        googleId: 'google-new',
+      },
+    });
+    expect(result).toEqual({
+      message: 'Login successful',
+      role: null,
+      user: {
+        id: 'user-new-g',
+        name: 'New Google User',
+        email: 'newg@example.com',
+        role: null,
+      },
+      access_token: 'signed-jwt',
+    });
+  });
+
+  it('logs in an existing user matched by googleId without creating a duplicate', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce({
+      id: 'user-g1',
+      name: 'Google User',
+      email: 'g@example.com',
+      role: 'TRAINEE',
+      password: null,
+      googleId: 'google-1',
+    });
+
+    const result = await service.loginWithGoogle({
+      googleId: 'google-1',
+      email: 'g@example.com',
+      name: 'Google User',
+      emailVerified: true,
+    });
+
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(result.role).toBe('TRAINEE');
+    expect(result.user.id).toBe('user-g1');
+  });
+
+  it('links googleId to an existing non-admin verified email account without duplicating', async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(null) // by googleId
+      .mockResolvedValueOnce({
+        id: 'user-existing',
+        name: 'Existing User',
+        email: 'existing@example.com',
+        role: 'TRAINER',
+        password: 'hashed-password',
+        googleId: null,
+      });
+    prisma.user.update.mockResolvedValue({
+      id: 'user-existing',
+      name: 'Existing User',
+      email: 'existing@example.com',
+      role: 'TRAINER',
+      password: 'hashed-password',
+      googleId: 'google-link',
+    });
+
+    const result = await service.loginWithGoogle({
+      googleId: 'google-link',
+      email: 'existing@example.com',
+      name: 'Existing User',
+      emailVerified: true,
+    });
+
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'user-existing' },
+      data: { googleId: 'google-link' },
+    });
+    expect(result.role).toBe('TRAINER');
+    expect(result.user.id).toBe('user-existing');
+  });
+
+  it('blocks Google linking for ADMIN accounts without updating googleId', async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(null) // by googleId
+      .mockResolvedValueOnce({
+        id: 'admin-1',
+        name: 'Admin User',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        password: 'hashed-password',
+        googleId: null,
+      });
+
+    await expect(
+      service.loginWithGoogle({
+        googleId: 'google-admin-attempt',
+        email: 'admin@example.com',
+        name: 'Admin User',
+        emailVerified: true,
+      }),
+    ).rejects.toThrow(
+      new ForbiddenException('admin_password_required'),
+    );
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects Google sign-in when email is not verified', async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'user-existing',
+        email: 'existing@example.com',
+        role: 'TRAINEE',
+        googleId: null,
+      });
+
+    await expect(
+      service.loginWithGoogle({
+        googleId: 'google-unverified',
+        email: 'existing@example.com',
+        name: 'Existing User',
+        emailVerified: false,
+      }),
+    ).rejects.toThrow(new UnauthorizedException('google_email_unverified'));
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects linking a second googleId to an already linked email row', async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'user-existing',
+        email: 'existing@example.com',
+        role: 'TRAINEE',
+        googleId: 'google-original',
+      });
+
+    await expect(
+      service.loginWithGoogle({
+        googleId: 'google-different',
+        email: 'existing@example.com',
+        name: 'Existing User',
+        emailVerified: true,
+      }),
+    ).rejects.toThrow(new ConflictException('google_account_conflict'));
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });

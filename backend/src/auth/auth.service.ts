@@ -1,12 +1,14 @@
 import {
   Injectable,
   ConflictException,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UserRole } from '../generated/prisma/enums.js';
+import type { GoogleProfilePayload } from './google.strategy.js';
 import {
   type JwtPayload,
   SAFE_USER_SELECT,
@@ -18,6 +20,14 @@ export interface AuthUserSummary {
   name: string;
   email: string;
   role: UserRole | null;
+}
+
+function getPrismaErrorCode(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' ? code : undefined;
+  }
+  return undefined;
 }
 
 @Injectable()
@@ -69,8 +79,97 @@ export class AuthService {
       where: { email },
     });
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Invalid email or password');
+    }
+
+    const token = this.jwtService.sign({
+      sub: user.id,
+      email: user.email,
+      role: user.role ?? null,
+    });
+
+    return {
+      message: 'Login successful',
+      role: user.role ?? null,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role ?? null,
+      },
+      access_token: token,
+    };
+  }
+
+  async loginWithGoogle(profile: GoogleProfilePayload) {
+    const email = profile.email.trim().toLowerCase();
+    const googleId = profile.googleId.trim();
+    const name = profile.name.trim() || email.split('@')[0] || 'FitQora Member';
+
+    if (!googleId || !email) {
+      throw new UnauthorizedException('google_auth_failed');
+    }
+
+    let user = await this.prisma.user.findUnique({
+      where: { googleId },
+    });
+
+    if (user) {
+      if (user.role === UserRole.ADMIN) {
+        throw new ForbiddenException('admin_password_required');
+      }
+    } else {
+      const existingByEmail = await this.prisma.user.findUnique({
+        where: { email },
+      });
+
+      if (existingByEmail) {
+        if (existingByEmail.role === UserRole.ADMIN) {
+          throw new ForbiddenException('admin_password_required');
+        }
+        if (!profile.emailVerified) {
+          throw new UnauthorizedException('google_email_unverified');
+        }
+        if (
+          existingByEmail.googleId &&
+          existingByEmail.googleId !== googleId
+        ) {
+          throw new ConflictException('google_account_conflict');
+        }
+
+        try {
+          user = await this.prisma.user.update({
+            where: { id: existingByEmail.id },
+            data: { googleId },
+          });
+        } catch (error) {
+          if (getPrismaErrorCode(error) === 'P2002') {
+            throw new ConflictException('google_account_conflict');
+          }
+          throw error;
+        }
+      } else {
+        if (!profile.emailVerified) {
+          throw new UnauthorizedException('google_email_unverified');
+        }
+
+        try {
+          user = await this.prisma.user.create({
+            data: {
+              name,
+              email,
+              password: null,
+              googleId,
+            },
+          });
+        } catch (error) {
+          if (getPrismaErrorCode(error) === 'P2002') {
+            throw new ConflictException('google_account_conflict');
+          }
+          throw error;
+        }
+      }
     }
 
     const token = this.jwtService.sign({

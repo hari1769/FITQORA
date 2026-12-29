@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/common/BrandLogo";
@@ -8,7 +8,21 @@ import { HeroVisual } from "@/components/common/HeroVisual";
 import { Button } from "@/components/ui/Button";
 import { InputField } from "@/components/ui/InputField";
 import { useSession } from "@/context/SessionContext";
+import { getApiBaseUrl } from "@/services/apiClient";
 import { validateEmail, validatePassword } from "@/utils/validation";
+
+const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
+  admin_password_required:
+    "Administrator accounts must sign in with email and password.",
+  google_email_unverified:
+    "Your Google account email must be verified before signing in.",
+  google_account_conflict:
+    "This email is already linked to a different Google account.",
+  google_auth_failed:
+    "Google sign-in could not be completed. Please try again.",
+  google_not_configured:
+    "Google sign-in is not configured on the server yet.",
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,6 +34,29 @@ export default function LoginPage() {
   const [errors, setErrors] = useState<{ identifier?: string; password?: string }>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const errorCode = params.get("error");
+    if (errorCode) {
+      setStatusMessage(
+        GOOGLE_ERROR_MESSAGES[errorCode] ??
+          "Google sign-in could not be completed. Please try again."
+      );
+    }
+  }, []);
+
+  const handleGoogleSignIn = () => {
+    setStatusMessage(null);
+    const baseUrl = getApiBaseUrl();
+    if (!baseUrl) {
+      setStatusMessage(
+        "API URL is not configured. Set NEXT_PUBLIC_API_URL in your environment."
+      );
+      return;
+    }
+    window.location.assign(`${baseUrl}/api/v1/auth/google`);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,11 +176,7 @@ export default function LoginPage() {
             variant="light"
             fullWidth
             size="lg"
-            onClick={() =>
-              setStatusMessage(
-                "External OAuth sign-in is disabled in this frontend-only build. Use the sign-in form above."
-              )
-            }
+            onClick={handleGoogleSignIn}
           >
             <span className="font-bold text-[#080B16]">G</span>
             Continue with Google

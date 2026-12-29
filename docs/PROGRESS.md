@@ -100,14 +100,28 @@
   - Verified `5/5` live Gemini API checks (`verify-phase-c-live.mjs` with `gemini-3.5-flash-lite`, HTTP `200`, 0 secrets leaked, `5` rows persisted in `AssistantChatLog`): FitQora general question, 3 medical refusal samples (symptoms, injury, medication — all advising stopping exercise and consulting a qualified doctor/healthcare professional), and off-topic Python refusal
   - Verified `webview_browser` on `http://localhost:3000` (`1280x800` & `375x812`) with 0 console errors and 0 horizontal overflow: pre-key `503` UI check + keyboard `Enter`/`Tab`/`Shift+Tab`/`Escape` + voice-on `"Listening..."` / fallback + read-aloud notice, and live `200` Gemini answers for both typed input (`1280x800`) and suggested question (`375x812`); cleaned up synthetic test users afterwards
 
+- Phase F: Google Sign-In (implementation, migration, unit tests, and automated checks complete — awaiting user's real Google consent test)
+  - Installed `passport-google-oauth20` and `@types/passport-google-oauth20` in `backend/`
+  - Updated `backend/prisma/schema.prisma` (`User.password` nullable, `User.googleId` nullable `@unique`), created migration `20261229033500_add_google_id_and_nullable_password/migration.sql` via `prisma migrate diff`, applied with `prisma migrate deploy`, and regenerated Prisma Client (`4 migrations found`, `Database schema is up to date!`)
+  - Added `backend/src/auth/google.strategy.ts` (`GoogleStrategy`, `isGoogleOAuthConfigured`, `extractGoogleProfilePayload`) and `backend/src/auth/google-auth.guard.ts` (`GoogleAuthGuard`, `GoogleCallbackAuthGuard`); registered in `AuthModule`; backend boots cleanly even when `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, or `GOOGLE_CALLBACK_URL` are unset (returning `503 Service Unavailable`)
+  - Updated `backend/src/auth/auth.service.ts`:
+    - Guarded password `login()` with `!user || !user.password` so Google-only accounts (`password: null`) return `401` cleanly
+    - Added `loginWithGoogle(...)`: matches by `googleId` first, links existing non-admin accounts by normalized lowercase `email` only when `emailVerified === true` (preserving `password`, `role`, profiles, and chat logs), rejects a second `googleId` on an already linked row (`google_account_conflict`), blocks Google linking for `ADMIN` accounts without updating `googleId` (`admin_password_required`), creates new Google users with `password: null` and `role: null`, and handles `P2002` races cleanly
+  - Updated `backend/src/auth/auth.controller.ts` with `GET /api/v1/auth/google` and `GET /api/v1/auth/google/callback`, setting the exact same `httpOnly` cookie (`fitqora_access_token`) via `getAuthCookieOptions`, redirecting to `/role-selection` (when `role` is `null`) or `/${role}/dashboard` (when `role` is set), and redirecting to `/login?error=<code>` without setting a cookie on failure (`admin_password_required`, `google_email_unverified`, `google_account_conflict`, `google_auth_failed`)
+  - Added `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` variable placeholders to `backend/.env.example` (never printed or committed real secrets)
+  - Wired `"Continue with Google"` on both `src/app/login/page.tsx` and `src/app/register/page.tsx` to `${NEXT_PUBLIC_API_URL}/api/v1/auth/google`, plus inline OAuth error notices for `?error=...` on `/login`
+  - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (41/41 pages, `ƒ Middleware 34.3 kB`), `backend` build (exit 0), lint (`0` warnings/errors on 67 files), tests (`16/16` files, `97/97` tests including new Google strategy, service, and controller tests)
+  - Verified `verify-phase-f.mjs` (`5/5` passed, `GOOGLE_CLIENT_SECRET` never printed): `GOOGLE_*` unset returned `503` on both `/api/v1/auth/google` and `/api/v1/auth/google/callback`; synthetic `GOOGLE_*` set returned `302` to `https://accounts.google.com/o/oauth2/v2/auth` with expected `client_id`, `redirect_uri`, `response_type=code`, `scope=email profile`; callback `?error=access_denied` and `?code=invalid-test-code` both redirected `302` to `http://localhost:3000/login?error=google_auth_failed` with no `Set-Cookie`
+
 ## In Progress
-- **Stopped after Phase C for user review** — awaiting user approval of Phase F (Google Sign-In) plan
+- **Stopped after Phase F automated checks for user's real Google OAuth consent test** — waiting for user to configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` in `backend/.env` and test real Google Sign-In before starting Phase G
 
 ## Pending
-- Phase F: Google Sign-In
+- User manual verification of Phase F real Google consent flow (new Google account -> `/role-selection`, existing non-admin email -> linked without duplicate, existing `ADMIN` email -> `/login?error=admin_password_required`)
 - Phase G: Login Log and Google Sheet
 - Phase H: Navigation and User Experience
 - Phase D: Render Deployment
+  - **Deployment checklist (Google Sign-In):** On Render, set `GOOGLE_CALLBACK_URL` to the **frontend** domain (`https://<frontend-domain>/api/v1/auth/google/callback`), because the frontend will proxy `/api/*` to the backend. Do **not** use the backend domain. Add that exact frontend callback URL to Google Cloud Console Authorized redirect URIs.
 - Phase E: Verify and Document (`docs/FINAL_DOCUMENTATION.md` update)
 - Optional manual check on desktop browser with hardware mic/TTS voices and a browser without `SpeechRecognition` (e.g., Firefox) for the `!SpeechRecognitionCtor` branch
 - Optional: push `fix/full-stack-stabilization` to `origin` after user confirms
@@ -239,4 +253,33 @@
 - `webview_browser` Phase C check at `1280x800` & `375x812` — pre-key `503` UI & live `200` Gemini answers (exit 0, 0 console errors, 0 horizontal overflow)
 
 ## Exact Next Step
-Present Phase F (Google Sign-In) plan for user approval before starting Phase F.
+Wait for the user's real Google OAuth test of Phase F before starting Phase G.
+
+## Files Changed (Phase F)
+- `backend/.env.example`
+- `backend/package.json` & `backend/package-lock.json`
+- `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261229033500_add_google_id_and_nullable_password/migration.sql`, `backend/src/generated/prisma/*`
+- `backend/src/auth/google.strategy.ts` (created)
+- `backend/src/auth/google.strategy.spec.ts` (created)
+- `backend/src/auth/google-auth.guard.ts` (created)
+- `backend/src/auth/auth.module.ts`
+- `backend/src/auth/auth.service.ts`
+- `backend/src/auth/auth.service.spec.ts`
+- `backend/src/auth/auth.controller.ts`
+- `backend/src/auth/auth.controller.spec.ts`
+- `src/app/login/page.tsx`
+- `src/app/register/page.tsx`
+- `docs/PROGRESS.md`
+
+## Run Commands (Phase F)
+- `npm.cmd --prefix backend install passport-google-oauth20` & `npm.cmd --prefix backend install -D @types/passport-google-oauth20` (exit 0)
+- `npx.cmd prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` (exit 0)
+- `npx.cmd prisma migrate deploy` & `npx.cmd prisma migrate status` (exit 0; `4 migrations found`, `Database schema is up to date!`)
+- `npx.cmd prisma generate` (exit 0)
+- `npx.cmd tsc --noEmit` (exit 0)
+- `npm.cmd run lint` (exit 0, 0 warnings/errors)
+- `npm.cmd run build` (exit 0, 41/41 pages, `ƒ Middleware 34.3 kB`)
+- `npm.cmd --prefix backend run build` (exit 0)
+- `npm.cmd --prefix backend run lint` (exit 0, 0 warnings/errors on 67 files)
+- `npm.cmd --prefix backend test` (exit 0, 16/16 files, 97/97 tests)
+- `verify-phase-f.mjs` against `backend/dist/main.js` (exit 0, 5/5 passed: `503` unset, `302` Google OAuth URL set, callback error & invalid code redirects without `Set-Cookie`)

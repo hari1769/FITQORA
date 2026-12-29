@@ -9,6 +9,7 @@ import { HeroVisual } from "@/components/common/HeroVisual";
 import { Button } from "@/components/ui/Button";
 import { InputField } from "@/components/ui/InputField";
 import { useSession } from "@/context/SessionContext";
+import { getApiBaseUrl } from "@/services/apiClient";
 import { validateEmail, validatePassword, validateRequired } from "@/utils/validation";
 
 export default function RegisterPage() {
@@ -23,6 +24,18 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const handleGoogleSignIn = () => {
+    setServerError(null);
+    const baseUrl = getApiBaseUrl();
+    if (!baseUrl) {
+      setServerError(
+        "API URL is not configured. Set NEXT_PUBLIC_API_URL in your environment."
+      );
+      return;
+    }
+    window.location.assign(`${baseUrl}/api/v1/auth/google`);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,6 +166,23 @@ export default function RegisterPage() {
               <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
+
+          <div className="my-5 flex items-center gap-3 text-[11px] text-[#B8B0A8]/70">
+            <div className="h-px flex-1 bg-[#FFF5E8]/10" />
+            <span>or continue with</span>
+            <div className="h-px flex-1 bg-[#FFF5E8]/10" />
+          </div>
+
+          <Button
+            type="button"
+            variant="light"
+            fullWidth
+            size="lg"
+            onClick={handleGoogleSignIn}
+          >
+            <span className="font-bold text-[#080B16]">G</span>
+            Continue with Google
+          </Button>
 
           <div className="mt-6 flex items-center justify-center gap-3 text-xs text-[#B8B0A8]">
             <span>Already have an account?</span>
