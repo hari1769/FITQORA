@@ -6,6 +6,7 @@ import { Package, Plus, Search, Trash2, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListLoadingState } from "@/components/ui/ListStates";
 import { InputField } from "@/components/ui/InputField";
 import { useSession } from "@/context/SessionContext";
 import { productService } from "@/services/productService";
@@ -16,7 +17,7 @@ import { validatePositiveNumber, validateRequired } from "@/utils/validation";
 const CATEGORIES: (ProductCategory | "All")[] = ["All", "Gear", "Apparel", "Nutrition", "Recovery"];
 
 export default function BrandProductsPage() {
-  const { products, addProduct, deleteProduct } = useSession();
+  const { products, addProduct, deleteProduct, isHydrated } = useSession();
 
   const [categoryFilter, setCategoryFilter] = useState<ProductCategory | "All">("All");
   const [query, setQuery] = useState("");
@@ -226,7 +227,9 @@ export default function BrandProductsPage() {
       </Card>
 
       {/* Product Grid or Empty State */}
-      {filtered.length === 0 ? (
+      {!isHydrated ? (
+        <ListLoadingState label="Loading products..." />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Package}
           title="No products listed yet."

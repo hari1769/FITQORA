@@ -5,13 +5,14 @@ import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListLoadingState } from "@/components/ui/ListStates";
 import { useSession } from "@/context/SessionContext";
 import { formatINR } from "@/utils/currency";
 
 const FILTERS = ["all", "upcoming", "completed", "cancelled"] as const;
 
 export default function TrainerBookingsPage() {
-  const { bookings } = useSession();
+  const { bookings, isHydrated } = useSession();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
 
   const filtered =
@@ -56,7 +57,9 @@ export default function TrainerBookingsPage() {
         ))}
       </Card>
 
-      {filtered.length === 0 ? (
+      {!isHydrated ? (
+        <ListLoadingState label="Loading bookings..." />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={ClipboardCheck}
           title="No bookings found."

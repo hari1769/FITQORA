@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Award, CalendarCheck2, Users } from "lucide-react";
 import { OnboardingHeader } from "@/components/layouts/OnboardingHeader";
@@ -13,18 +13,55 @@ import { validateEmail, validatePhone, validateRequired } from "@/utils/validati
 
 export default function TrainerRegisterPage() {
   const router = useRouter();
-  const { currentUser, registerTrainerProfile } = useSession();
+  const { currentUser, currentTrainerProfile, isHydrated, registerTrainerProfile } = useSession();
 
-  const [fullName, setFullName] = useState(currentUser?.fullName ?? "");
-  const [email, setEmail] = useState(currentUser?.email ?? "");
-  const [phone, setPhone] = useState(currentUser?.phone ?? "");
-  const [specialization, setSpecialization] = useState("");
-  const [hourlyRateInr, setHourlyRateInr] = useState("");
+  const [fullName, setFullName] = useState(currentTrainerProfile?.fullName ?? currentUser?.fullName ?? "");
+  const [email, setEmail] = useState(currentTrainerProfile?.email ?? currentUser?.email ?? "");
+  const [phone, setPhone] = useState(currentTrainerProfile?.phone ?? currentUser?.phone ?? "");
+  const [specialization, setSpecialization] = useState(currentTrainerProfile?.specialization ?? "");
+  const [hourlyRateInr, setHourlyRateInr] = useState(
+    currentTrainerProfile?.hourlyRateInr ? String(currentTrainerProfile.hourlyRateInr) : ""
+  );
+  const [prefilled, setPrefilled] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (!currentUser) {
+      router.replace("/login");
+      return;
+    }
+    if (!currentUser.role) {
+      router.replace("/role-selection");
+      return;
+    }
+    if (currentUser.role !== "trainer") {
+      router.replace(`/${currentUser.role}/dashboard`);
+      return;
+    }
+    if (!prefilled) {
+      if (currentTrainerProfile) {
+        setFullName((prev) => prev || currentTrainerProfile.fullName);
+        setEmail((prev) => prev || currentTrainerProfile.email);
+        setPhone((prev) => prev || currentTrainerProfile.phone);
+        setSpecialization((prev) => prev || currentTrainerProfile.specialization);
+        if (currentTrainerProfile.hourlyRateInr > 0) {
+          setHourlyRateInr((prev) => prev || String(currentTrainerProfile.hourlyRateInr));
+        }
+      } else {
+        setFullName((prev) => prev || currentUser.fullName);
+        setEmail((prev) => prev || currentUser.email);
+      }
+      setPrefilled(true);
+    }
+  }, [currentUser, currentTrainerProfile, isHydrated, prefilled, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setServerError(null);
+
     const nextErrors: Record<string, string> = {};
     const nErr = validateRequired(fullName, "Full name");
     const eErr = validateEmail(email);
@@ -48,18 +85,34 @@ export default function TrainerRegisterPage() {
       email,
       phone,
       specialization,
-      hourlyRateInr: Number(hourlyRateInr) > 0 ? Number(hourlyRateInr) : 0,
+      hourlyRateInr: Number(hourlyRateInr) > 0 ? Math.round(Number(hourlyRateInr)) : 0,
     });
     setLoading(false);
 
-    if (res.ok) {
-      router.push("/credential-upload");
+    if (!res.ok) {
+      setServerError(res.error || "Unable to save trainer registration.");
+      return;
     }
+
+    router.push("/credential-upload");
   };
+
+  if (!isHydrated || !currentUser || currentUser.role !== "trainer") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#080B16] p-6">
+        <div className="w-full max-w-sm rounded-2xl border border-[#3B3238] bg-[#29232A] p-6 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#4A3E44] border-t-[#FF8A00]" />
+          <p className="mt-3 text-xs font-medium text-[#B8B0A8]">
+            Verifying portal session...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#080B16]">
-      <OnboardingHeader promptText="Already on FITQORA?" actionLabel="Log in" actionHref="/login" />
+      <OnboardingHeader promptText="Already on FITQORA?" actionLabel="Dashboard" actionHref="/trainer/dashboard" />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
         <div>
@@ -75,7 +128,7 @@ export default function TrainerRegisterPage() {
         </div>
 
         <div className="mt-5">
-          <PreviewNotice message="Trainer details are held in temporary browser state for verification preview. No permanent registration occurs without a backend." />
+          <PreviewNotice message="Trainer profile details are saved to your FITQORA database account. Credential document attachments remain in browser session preview." />
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -123,6 +176,12 @@ export default function TrainerRegisterPage() {
                 value={hourlyRateInr}
                 onChange={(e) => setHourlyRateInr(e.target.value)}
               />
+
+              {serverError && (
+                <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                  {serverError}
+                </p>
+              )}
 
               <Button type="submit" fullWidth size="lg" loading={loading}>
                 Continue to credentials

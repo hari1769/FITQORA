@@ -5,12 +5,13 @@ import { CalendarDays, CheckCircle2, Search, Users } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListLoadingState } from "@/components/ui/ListStates";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useSession } from "@/context/SessionContext";
 import { formatINR } from "@/utils/currency";
 
 export default function TraineeTrainersPage() {
-  const { trainers, availabilitySlots, bookTrainerSlot } = useSession();
+  const { trainers, availabilitySlots, bookTrainerSlot, isHydrated } = useSession();
   const [query, setQuery] = useState("");
   const [bookedNotice, setBookedNotice] = useState<string | null>(null);
 
@@ -60,7 +61,9 @@ export default function TraineeTrainersPage() {
         </div>
       )}
 
-      {filtered.length === 0 ? (
+      {!isHydrated ? (
+        <ListLoadingState label="Loading trainers..." />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Users}
           title="No trainers available."

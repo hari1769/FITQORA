@@ -22,3 +22,28 @@ export * from './enums.js';
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model TrainerProfile
+ * 
+ */
+export type TrainerProfile = Prisma.TrainerProfileModel
+/**
+ * Model BrandProfile
+ * 
+ */
+export type BrandProfile = Prisma.BrandProfileModel
+/**
+ * Model AssistantChatLog
+ * 
+ */
+export type AssistantChatLog = Prisma.AssistantChatLogModel
+/**
+ * Model LoginEvent
+ * 
+ */
+export type LoginEvent = Prisma.LoginEventModel
+/**
+ * Model SheetSyncState
+ * 
+ */
+export type SheetSyncState = Prisma.SheetSyncStateModel

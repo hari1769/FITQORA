@@ -1,5 +1,5 @@
 import { ApiResponse, PublicRole, SessionUser, UserRole } from "@/types";
-import { clearStoredToken, restClient, setStoredToken } from "./apiClient";
+import { restClient } from "./apiClient";
 
 export interface LoginPayload {
   identifier: string;
@@ -14,27 +14,32 @@ export interface RegisterPayload {
 }
 
 export interface AdminLoginPayload {
-  username: string;
+  email: string;
   password: string;
   rememberMe: boolean;
 }
+
+type BackendUserRole = "TRAINEE" | "TRAINER" | "BRAND" | "ADMIN";
 
 interface BackendUser {
   id: string;
   name: string;
   email: string;
+  phone?: string | null;
+  fitnessGoal?: string | null;
+  role?: BackendUserRole | null;
   createdAt?: string;
 }
 
 interface RegisterApiResponse {
   message: string;
   user: BackendUser;
-  access_token: string;
 }
 
 interface LoginApiResponse {
   message: string;
-  access_token: string;
+  role?: BackendUserRole | null;
+  user?: BackendUser;
 }
 
 function splitName(fullName: string): { firstName: string; lastName: string } {
@@ -44,11 +49,25 @@ function splitName(fullName: string): { firstName: string; lastName: string } {
   return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
 }
 
-function toSessionUser(
-  user: BackendUser,
-  rememberMe: boolean,
-  role: UserRole | null = null
-): SessionUser {
+function mapBackendRole(role?: BackendUserRole | null): UserRole | null {
+  if (!role) return null;
+  const normalized = role.toLowerCase();
+  if (
+    normalized === "trainee" ||
+    normalized === "trainer" ||
+    normalized === "brand" ||
+    normalized === "admin"
+  ) {
+    return normalized;
+  }
+  return null;
+}
+
+function toBackendRole(role: PublicRole): Exclude<BackendUserRole, "ADMIN"> {
+  return role.toUpperCase() as Exclude<BackendUserRole, "ADMIN">;
+}
+
+function toSessionUser(user: BackendUser, rememberMe: boolean): SessionUser {
   const { firstName, lastName } = splitName(user.name);
   return {
     id: user.id,
@@ -56,16 +75,14 @@ function toSessionUser(
     firstName,
     lastName,
     email: user.email,
-    phone: "",
-    role,
+    phone: user.phone ?? "",
+    fitnessGoal: user.fitnessGoal ?? "",
+    role: mapBackendRole(user.role),
     rememberMe,
     onboardingCompleted: false,
     createdAt: user.createdAt ?? new Date().toISOString(),
   };
 }
-
-export const ADMIN_LOGIN_DISABLED_MESSAGE =
-  "Admin login is currently disabled because the backend does not support an admin role yet.";
 
 export const authService = {
   async loginUser(payload: LoginPayload): Promise<ApiResponse<SessionUser>> {
@@ -78,11 +95,9 @@ export const authService = {
       },
     });
 
-    if (!res.ok || !res.data?.access_token) {
+    if (!res.ok) {
       return { ok: false, error: res.error || "Unable to sign in." };
     }
-
-    setStoredToken(res.data.access_token);
 
     const meRes = await this.getMe(payload.rememberMe);
     if (!meRes.ok || !meRes.data) {
@@ -103,12 +118,27 @@ export const authService = {
       },
     });
 
-    if (!res.ok || !res.data?.access_token || !res.data.user) {
+    if (!res.ok || !res.data?.user) {
       return { ok: false, error: res.error || "Unable to create account." };
     }
 
-    setStoredToken(res.data.access_token);
-    return { ok: true, data: toSessionUser(res.data.user, true, null) };
+    return { ok: true, data: toSessionUser(res.data.user, true) };
+  },
+
+  async getSession(rememberMe = true): Promise<ApiResponse<SessionUser | null>> {
+    const res = await restClient.request<{ authenticated: boolean; user: BackendUser | null }>({
+      method: "GET",
+      path: "/api/v1/auth/session",
+    });
+
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error || "Unable to verify session." };
+    }
+
+    return {
+      ok: true,
+      data: res.data.authenticated && res.data.user ? toSessionUser(res.data.user, rememberMe) : null,
+    };
   },
 
   async getMe(rememberMe = true): Promise<ApiResponse<SessionUser>> {
@@ -122,25 +152,59 @@ export const authService = {
       return { ok: false, error: res.error || "Unable to verify session." };
     }
 
-    return { ok: true, data: toSessionUser(res.data, rememberMe, null) };
+    return { ok: true, data: toSessionUser(res.data, rememberMe) };
   },
 
-  logoutUser(): void {
-    clearStoredToken();
+  async logoutUser(): Promise<void> {
+    await restClient.request<{ message: string }>({
+      method: "POST",
+      path: "/api/v1/auth/logout",
+    });
   },
 
   async loginAdmin(payload: AdminLoginPayload): Promise<ApiResponse<SessionUser>> {
-    void payload;
-    return {
-      ok: false,
-      error: ADMIN_LOGIN_DISABLED_MESSAGE,
-    };
+    const res = await restClient.request<LoginApiResponse>({
+      method: "POST",
+      path: "/api/v1/auth/login",
+      body: {
+        email: payload.email.trim(),
+        password: payload.password,
+      },
+    });
+
+    if (!res.ok) {
+      return { ok: false, error: res.error || "Unable to sign in." };
+    }
+
+    const meRes = await this.getMe(payload.rememberMe);
+    if (!meRes.ok || !meRes.data) {
+      await this.logoutUser();
+      return { ok: false, error: meRes.error || "Unable to verify administrator session." };
+    }
+
+    if (meRes.data.role !== "admin") {
+      await this.logoutUser();
+      return {
+        ok: false,
+        error: "Administrator access required.",
+      };
+    }
+
+    return { ok: true, data: meRes.data };
   },
 
-  async assignRole(user: SessionUser, role: PublicRole): Promise<ApiResponse<SessionUser>> {
-    return restClient.executeLocal(() => ({
-      ...user,
-      role: role as UserRole,
-    }));
+  async assignRole(role: PublicRole): Promise<ApiResponse<SessionUser>> {
+    const res = await restClient.request<BackendUser>({
+      method: "PATCH",
+      path: "/api/v1/users/me/role",
+      body: { role: toBackendRole(role) },
+      auth: true,
+    });
+
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error || "Unable to save role." };
+    }
+
+    return { ok: true, data: toSessionUser(res.data, true) };
   },
 };

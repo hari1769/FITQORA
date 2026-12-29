@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BarChart3, ShieldCheck, Store } from "lucide-react";
 import { OnboardingHeader } from "@/components/layouts/OnboardingHeader";
@@ -13,17 +13,50 @@ import { validateEmail, validatePhone, validateRequired } from "@/utils/validati
 
 export default function BrandRegisterPage() {
   const router = useRouter();
-  const { currentUser, registerBrandProfile } = useSession();
+  const { currentUser, currentBrandProfile, isHydrated, registerBrandProfile } = useSession();
 
-  const [businessName, setBusinessName] = useState("");
-  const [businessEmail, setBusinessEmail] = useState(currentUser?.email ?? "");
-  const [phone, setPhone] = useState(currentUser?.phone ?? "");
-  const [category, setCategory] = useState("");
+  const [businessName, setBusinessName] = useState(currentBrandProfile?.businessName ?? "");
+  const [businessEmail, setBusinessEmail] = useState(
+    currentBrandProfile?.businessEmail ?? currentUser?.email ?? ""
+  );
+  const [phone, setPhone] = useState(currentBrandProfile?.phone ?? currentUser?.phone ?? "");
+  const [category, setCategory] = useState(currentBrandProfile?.category ?? "");
+  const [prefilled, setPrefilled] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (!currentUser) {
+      router.replace("/login");
+      return;
+    }
+    if (!currentUser.role) {
+      router.replace("/role-selection");
+      return;
+    }
+    if (currentUser.role !== "brand") {
+      router.replace(`/${currentUser.role}/dashboard`);
+      return;
+    }
+    if (!prefilled) {
+      if (currentBrandProfile) {
+        setBusinessName((prev) => prev || currentBrandProfile.businessName);
+        setBusinessEmail((prev) => prev || currentBrandProfile.businessEmail);
+        setPhone((prev) => prev || currentBrandProfile.phone);
+        setCategory((prev) => prev || currentBrandProfile.category);
+      } else {
+        setBusinessEmail((prev) => prev || currentUser.email);
+      }
+      setPrefilled(true);
+    }
+  }, [currentUser, currentBrandProfile, isHydrated, prefilled, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setServerError(null);
+
     const nextErrors: Record<string, string> = {};
     const bErr = validateRequired(businessName, "Business / Brand name");
     const eErr = validateEmail(businessEmail);
@@ -50,14 +83,30 @@ export default function BrandRegisterPage() {
     });
     setLoading(false);
 
-    if (res.ok) {
-      router.push("/credential-upload");
+    if (!res.ok) {
+      setServerError(res.error || "Unable to save brand registration.");
+      return;
     }
+
+    router.push("/credential-upload");
   };
+
+  if (!isHydrated || !currentUser || currentUser.role !== "brand") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#080B16] p-6">
+        <div className="w-full max-w-sm rounded-2xl border border-[#3B3238] bg-[#29232A] p-6 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#4A3E44] border-t-[#FF8A00]" />
+          <p className="mt-3 text-xs font-medium text-[#B8B0A8]">
+            Verifying portal session...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#080B16]">
-      <OnboardingHeader promptText="Already a partner?" actionLabel="Log in" actionHref="/login" />
+      <OnboardingHeader promptText="Already a partner?" actionLabel="Dashboard" actionHref="/brand/dashboard" />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
         <div>
@@ -73,7 +122,7 @@ export default function BrandRegisterPage() {
         </div>
 
         <div className="mt-5">
-          <PreviewNotice message="Brand onboarding saves temporarily in browser state for preview. Permanent seller activation requires a connected backend." />
+          <PreviewNotice message="Brand profile details are saved to your FITQORA database account. Credential document attachments remain in browser session preview." />
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -113,6 +162,12 @@ export default function BrandRegisterPage() {
                 onChange={(e) => setCategory(e.target.value)}
                 error={errors.category}
               />
+
+              {serverError && (
+                <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                  {serverError}
+                </p>
+              )}
 
               <Button type="submit" fullWidth size="lg" loading={loading}>
                 Continue to credentials

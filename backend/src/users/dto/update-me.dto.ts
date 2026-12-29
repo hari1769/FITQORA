@@ -12,4 +12,14 @@ export class UpdateMeDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsEmail({}, { message: 'Enter a valid email address' })
   email?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'Phone must be a string' })
+  phone?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'Fitness goal must be a string' })
+  fitnessGoal?: string;
 }

@@ -1,0 +1,85 @@
+# FitQora Render Blueprint
+#
+# IMPORTANT — SINGLE INSTANCE ONLY (fitqora-api):
+# SheetSyncService uses an in-memory single-flight lock to prevent overlapping
+# Google Sheet sync runs. Run fitqora-api as ONE instance (numInstances: 1) or
+# move the lock to a PostgreSQL advisory lock before scaling horizontally.
+#
+# GOOGLE_CALLBACK_URL on Render MUST use the FRONTEND domain:
+#   https://<fitqora-web-domain>/api/v1/auth/google/callback
+# because fitqora-web proxies /api/* to fitqora-api via next.config.ts rewrites
+# so the httpOnly session cookie is first-party.
+#
+# Pre-deploy note: Paid Render plans support `preDeployCommand: npx prisma migrate deploy`.
+# Because Render's free plan does not support pre-deploy commands, migrations run at
+# the start of `startCommand` below (`npx prisma migrate deploy && npm run start:prod`).
+
+databases:
+  - name: fitqora-db
+    databaseName: fitqora
+    user: fitqora
+    plan: free
+
+services:
+  - type: web
+    name: fitqora-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm run start:prod
+    healthCheckPath: /api/v1/auth/session
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fitqora-db
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+
+  - type: web
+    name: fitqora-web
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start -- -p $PORT
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: BACKEND_URL
+        sync: false
+      # Leave NEXT_PUBLIC_API_URL empty on Render so browser requests use
+      # same-origin relative /api/* paths proxied to BACKEND_URL.
+      - key: NEXT_PUBLIC_API_URL
+        sync: false

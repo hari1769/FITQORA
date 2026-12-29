@@ -1,14 +1,35 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Users } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { useSession } from "@/context/SessionContext";
+import { AdminCommunityUser, adminService } from "@/services/adminService";
 
 export default function AdminUsersPage() {
-  const { registeredUsers } = useSession();
-  const communityUsers = registeredUsers.filter((u) => u.role !== "admin");
+  const [users, setUsers] = useState<AdminCommunityUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError(null);
+      const res = await adminService.getUsers();
+      if (!active) return;
+      if (!res.ok || !res.data) {
+        setError(res.error || "Unable to load users.");
+      } else {
+        setUsers(res.data);
+      }
+      setLoading(false);
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -20,15 +41,21 @@ export default function AdminUsersPage() {
           Community Users
         </h1>
         <p className="mt-1 text-xs text-[#B8B0A8]">
-          Inspect trainees, trainers, and brands created during the active session.
+          Inspect trainees, trainers, and brands registered on FITQORA.
         </p>
       </div>
 
-      {communityUsers.length === 0 ? (
+      {loading ? (
+        <Card className="p-6 text-xs text-[#B8B0A8]">Loading community users...</Card>
+      ) : error ? (
+        <Card className="border-rose-500/40 bg-rose-500/10 p-6 text-xs text-rose-300">
+          {error}
+        </Card>
+      ) : users.length === 0 ? (
         <EmptyState
           icon={Users}
           title="No users registered yet."
-          description="No pre-seeded accounts exist. Accounts created via registration will appear here."
+          description="Accounts created via registration will appear here."
         />
       ) : (
         <Card className="overflow-x-auto p-0">
@@ -42,12 +69,12 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#3B3238]">
-              {communityUsers.map((u) => (
+              {users.map((u) => (
                 <tr key={u.id}>
-                  <td className="px-5 py-3.5 font-semibold text-white">{u.fullName}</td>
+                  <td className="px-5 py-3.5 font-semibold text-white">{u.name}</td>
                   <td className="px-5 py-3.5 text-[#B8B0A8]">{u.email || "—"}</td>
                   <td className="px-5 py-3.5 capitalize text-[#FF9D16]">
-                    {u.role || "Unassigned"}
+                    {u.role ? u.role.toLowerCase() : "Unassigned"}
                   </td>
                   <td className="px-5 py-3.5 text-[#B8B0A8]">
                     {new Date(u.createdAt).toLocaleDateString("en-IN")}

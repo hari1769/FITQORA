@@ -12,11 +12,88 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  TRAINEE
+  TRAINER
+  BRAND
+  ADMIN
+}
+
+enum LoginMethod {
+  PASSWORD
+  GOOGLE
+}
+
 model User {
+  id                String             @id @default(uuid())
+  name              String
+  email             String             @unique
+  password          String?
+  googleId          String?            @unique
+  phone             String?
+  fitnessGoal       String?
+  role              UserRole?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  trainerProfile    TrainerProfile?
+  brandProfile      BrandProfile?
+  assistantChatLogs AssistantChatLog[]
+  loginEvents       LoginEvent[]
+}
+
+model TrainerProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName           String
+  email              String
+  phone              String
+  specialization     String
+  hourlyRateInr      Int      @default(0)
+  bio                String   @default("")
+  verificationStatus String   @default("pending")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model BrandProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName       String
+  businessEmail      String
+  phone              String
+  category           String
+  gstNumber          String?
+  verificationStatus String   @default("pending")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model AssistantChatLog {
   id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+model LoginEvent {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method    LoginMethod
+  createdAt DateTime    @default(now())
+
+  @@index([createdAt, id])
+}
+
+model SheetSyncState {
+  id           String    @id @default("login_events")
+  lastSyncedAt DateTime?
+  lastSyncedId String?
+  updatedAt    DateTime  @updatedAt
 }

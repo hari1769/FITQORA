@@ -51,7 +51,12 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
-  User: 'User'
+  User: 'User',
+  TrainerProfile: 'TrainerProfile',
+  BrandProfile: 'BrandProfile',
+  AssistantChatLog: 'AssistantChatLog',
+  LoginEvent: 'LoginEvent',
+  SheetSyncState: 'SheetSyncState'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -75,11 +80,79 @@ export const UserScalarFieldEnum = {
   name: 'name',
   email: 'email',
   password: 'password',
+  googleId: 'googleId',
+  phone: 'phone',
+  fitnessGoal: 'fitnessGoal',
+  role: 'role',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const TrainerProfileScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  fullName: 'fullName',
+  email: 'email',
+  phone: 'phone',
+  specialization: 'specialization',
+  hourlyRateInr: 'hourlyRateInr',
+  bio: 'bio',
+  verificationStatus: 'verificationStatus',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TrainerProfileScalarFieldEnum = (typeof TrainerProfileScalarFieldEnum)[keyof typeof TrainerProfileScalarFieldEnum]
+
+
+export const BrandProfileScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  businessName: 'businessName',
+  businessEmail: 'businessEmail',
+  phone: 'phone',
+  category: 'category',
+  gstNumber: 'gstNumber',
+  verificationStatus: 'verificationStatus',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BrandProfileScalarFieldEnum = (typeof BrandProfileScalarFieldEnum)[keyof typeof BrandProfileScalarFieldEnum]
+
+
+export const AssistantChatLogScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  question: 'question',
+  answer: 'answer',
+  createdAt: 'createdAt'
+} as const
+
+export type AssistantChatLogScalarFieldEnum = (typeof AssistantChatLogScalarFieldEnum)[keyof typeof AssistantChatLogScalarFieldEnum]
+
+
+export const LoginEventScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  method: 'method',
+  createdAt: 'createdAt'
+} as const
+
+export type LoginEventScalarFieldEnum = (typeof LoginEventScalarFieldEnum)[keyof typeof LoginEventScalarFieldEnum]
+
+
+export const SheetSyncStateScalarFieldEnum = {
+  id: 'id',
+  lastSyncedAt: 'lastSyncedAt',
+  lastSyncedId: 'lastSyncedId',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SheetSyncStateScalarFieldEnum = (typeof SheetSyncStateScalarFieldEnum)[keyof typeof SheetSyncStateScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -96,4 +169,12 @@ export const QueryMode = {
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

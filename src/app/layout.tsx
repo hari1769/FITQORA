@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@/styles/globals.css";
+import { FloatingAssistant } from "@/components/assistant/FloatingAssistant";
 import { SessionProvider } from "@/context/SessionContext";
 
 export const metadata: Metadata = {
@@ -16,7 +17,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-[#080B16] text-[#FFF5E8] antialiased">
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          {children}
+          <FloatingAssistant />
+        </SessionProvider>
       </body>
     </html>
   );
