@@ -6,6 +6,7 @@ import { Check, FileText, Search, ShieldCheck, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListLoadingState } from "@/components/ui/ListStates";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useSession } from "@/context/SessionContext";
 import { VerificationStatus } from "@/types";
@@ -19,7 +20,7 @@ const FILTER_TABS: { id: "all" | VerificationStatus; label: string }[] = [
 ];
 
 export default function AdminVerificationsPage() {
-  const { verificationRequests, reviewVerification } = useSession();
+  const { verificationRequests, reviewVerification, isHydrated } = useSession();
   const [statusFilter, setStatusFilter] = useState<"all" | VerificationStatus>("all");
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -93,7 +94,9 @@ export default function AdminVerificationsPage() {
         </div>
       </Card>
 
-      {filtered.length === 0 ? (
+      {!isHydrated ? (
+        <ListLoadingState label="Loading verification requests..." />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={ShieldCheck}
           title="No verification requests."

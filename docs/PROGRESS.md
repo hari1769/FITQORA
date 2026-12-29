@@ -142,14 +142,21 @@
   - Restarted backend (`http://localhost:3001` -> `200 {"authenticated":false,"user":null}`) and frontend (`http://localhost:3000/login` -> `200`)
   - Verified Settings persistence in `webview_browser` at `1280x800` and `375x812` (`0` console errors, `0` horizontal overflow): updated name, phone, and fitness goal, saved (`"Changes saved to your account."`), reloaded at both viewports, confirmed all values persisted in PostgreSQL (`profile_check_ui@example.com` row verified and deleted afterwards)
 
+- Phase H: Navigation and User Experience (complete — awaiting Approval Gate H)
+  - Added `src/components/navigation/navHelpers.ts` (`isNavItemActive`, `buildBreadcrumbs`) and `src/components/navigation/navHelpers.test.mjs` (`4/4` tests passing via `node --test`: active link highlight, breadcrumbs, all 4 role menus from `portalNav.ts`, and `PortalShell` accessibility wiring)
+  - Added `src/components/ui/ListStates.tsx` (`ListLoadingState`, `ListErrorState`) and wired `isHydrated` loading states into all 7 session-backed list pages (`/trainee/trainers`, `/brand/products`, `/brand/orders`, `/brand/customers`, `/trainer/bookings`, `/admin/verifications`, `/admin/products`)
+  - Updated `src/components/layouts/PortalShell.tsx` (preserving existing `#080B16`/`#101522`/`#29232A`/`#FF8A00` colors, fonts, and layout):
+    - Added header Logout button alongside user name and role across all 4 portals (desktop & mobile)
+    - Added `Breadcrumb` navigation (`aria-label="Breadcrumb"`) above main content
+    - Added `aria-current="page"` on active sidebar/drawer links and `Escape` / `aria-expanded` / `aria-controls` / `role="dialog"` / `aria-modal="true"` on the mobile menu drawer
+  - Verified `node --test src/components/navigation/navHelpers.test.mjs` (`4/4` passed), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`)
+  - Verified all 4 portals (`trainee`, `trainer`, `brand`, `admin`) in `webview_browser` at `1280x800` and `375x812` (`0` console errors, `0` horizontal overflow, mobile menu open/close verified on all 4, header user name/role/logout verified, breadcrumbs & active link verified, `/admin/logins` showed all 4 `PASSWORD` sign-ins); cleaned up all 4 synthetic test accounts afterwards
+
 ## In Progress
-- **Stopped before Phase H** — ready for user's real Google login / Google Sheet checks or Phase H kickoff
+- **Stopped at APPROVAL GATE H** — awaiting user approval of Phase H before starting Phase D (Render deployment preparation)
 
 ## Pending
-- User manual verification of Phase F real Google consent flow (new Google account -> `/role-selection`, existing non-admin email -> linked without duplicate, existing `ADMIN` email -> `/login?error=admin_password_required`)
-- User manual verification of Phase G real `GOOGLE` `LoginEvent` row & real Google Sheet sync (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`)
-- Phase H: Navigation and User Experience
-- Phase D: Render Deployment
+- Phase D: Render Deployment Preparation (Blueprint `render.yaml`, `/api/*` rewrite proxy, `.env.example` updates, local production proxy check, fresh clone check, secret scan, push + PR, Approval Gate D1)
   - **Deployment checklist (Google Sign-In):** On Render, set `GOOGLE_CALLBACK_URL` to the **frontend** domain (`https://<frontend-domain>/api/v1/auth/google/callback`), because the frontend will proxy `/api/*` to the backend. Do **not** use the backend domain. Add that exact frontend callback URL to Google Cloud Console Authorized redirect URIs.
   - **Deployment checklist (Google Sheets sync):** Set `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` on Render; run **one backend instance** only (or move the single-flight lock to PostgreSQL advisory locks before scaling out).
 - Phase E: Verify and Document (`docs/FINAL_DOCUMENTATION.md` update)
@@ -283,7 +290,21 @@
 - `webview_browser` Phase C check at `1280x800` & `375x812` — pre-key `503` UI & live `200` Gemini answers (exit 0, 0 console errors, 0 horizontal overflow)
 
 ## Exact Next Step
-Stop before Phase H — wait for user's real Google login / Google Sheet checks or approval to start Phase H.
+Wait for user approval at APPROVAL GATE H before starting Phase D (Render deployment preparation).
+
+## Files Changed (Phase H)
+- `src/components/navigation/navHelpers.ts` (created)
+- `src/components/navigation/navHelpers.test.mjs` (created)
+- `src/components/ui/ListStates.tsx` (created)
+- `src/components/layouts/PortalShell.tsx`
+- `src/app/trainee/trainers/page.tsx`
+- `src/app/brand/(portal)/products/page.tsx`
+- `src/app/brand/(portal)/orders/page.tsx`
+- `src/app/brand/(portal)/customers/page.tsx`
+- `src/app/trainer/(portal)/bookings/page.tsx`
+- `src/app/admin/(portal)/verifications/page.tsx`
+- `src/app/admin/(portal)/products/page.tsx`
+- `docs/PROGRESS.md`
 
 ## Files Changed (Phase G)
 - `backend/.env.example`

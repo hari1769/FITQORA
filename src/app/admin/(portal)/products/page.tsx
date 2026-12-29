@@ -4,11 +4,12 @@ import React from "react";
 import { Package } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListLoadingState } from "@/components/ui/ListStates";
 import { useSession } from "@/context/SessionContext";
 import { formatINR } from "@/utils/currency";
 
 export default function AdminProductsPage() {
-  const { products, deleteProduct } = useSession();
+  const { products, deleteProduct, isHydrated } = useSession();
 
   return (
     <div className="space-y-6">
@@ -24,7 +25,9 @@ export default function AdminProductsPage() {
         </p>
       </div>
 
-      {products.length === 0 ? (
+      {!isHydrated ? (
+        <ListLoadingState label="Loading platform products..." />
+      ) : products.length === 0 ? (
         <EmptyState
           icon={Package}
           title="No products listed yet."
