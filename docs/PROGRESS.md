@@ -152,11 +152,19 @@
   - Verified `node --test src/components/navigation/navHelpers.test.mjs` (`4/4` passed), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`)
   - Verified all 4 portals (`trainee`, `trainer`, `brand`, `admin`) in `webview_browser` at `1280x800` and `375x812` (`0` console errors, `0` horizontal overflow, mobile menu open/close verified on all 4, header user name/role/logout verified, breadcrumbs & active link verified, `/admin/logins` showed all 4 `PASSWORD` sign-ins); cleaned up all 4 synthetic test accounts afterwards
 
+- Phase D: Render Deployment Preparation (committed; awaiting Approval Gate D1 before Render Blueprint creation)
+  - Added `render.yaml` Blueprint (`fitqora-db` free Postgres, `fitqora-api` free Node 22 single-instance web service with `/api/v1/auth/session` health check and `npx prisma migrate deploy && npm run start:prod`, `fitqora-web` free Node 22 web service, all secrets marked `sync: false`)
+  - Added `/api/:path*` rewrite proxy in `next.config.ts` targeting `BACKEND_URL` and updated `src/services/apiClient.ts`, `src/app/login/page.tsx`, and `src/app/register/page.tsx` to use relative `/api/*` paths so `fitqora_access_token` is a first-party `httpOnly` cookie
+  - Updated root `.env.example` and `backend/.env.example` with the complete list of variable names/placeholders only
+  - Added Render setup, env vars, CORS, single-instance lock constraint, cost estimate, free-plan limits, and rollback steps to `docs/FINAL_DOCUMENTATION.md`
+  - Verified `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run lint` (0 warnings/errors), `npm.cmd run build` (42/42 static pages, `ƒ Middleware 34.3 kB`) with `NEXT_PUBLIC_API_URL=""`
+  - Verified `verify-phase-d-proxy.mjs` (`5/5` passed in production mode via same-origin `http://localhost:3000/api/*` proxy: unauth session `200`, register `201` with `HttpOnly` cookie, login + session `TRAINEE`, `/admin/dashboard` `307` for unauth/trainee, admin login `200` on `/admin/dashboard` & `/api/v1/admin/logins`)
+
 ## In Progress
-- **Stopped at APPROVAL GATE H** — awaiting user approval of Phase H before starting Phase D (Render deployment preparation)
+- **Stopped at APPROVAL GATE D1** — awaiting user approval after reviewing secret scan, Render cost/limits, and PR before creating Render Blueprint and running Phase E live checks
 
 ## Pending
-- Phase D: Render Deployment Preparation (Blueprint `render.yaml`, `/api/*` rewrite proxy, `.env.example` updates, local production proxy check, fresh clone check, secret scan, push + PR, Approval Gate D1)
+- Phase E: Live Verification on Render (after user creates Render Blueprint and shares live URLs)
   - **Deployment checklist (Google Sign-In):** On Render, set `GOOGLE_CALLBACK_URL` to the **frontend** domain (`https://<frontend-domain>/api/v1/auth/google/callback`), because the frontend will proxy `/api/*` to the backend. Do **not** use the backend domain. Add that exact frontend callback URL to Google Cloud Console Authorized redirect URIs.
   - **Deployment checklist (Google Sheets sync):** Set `GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` on Render; run **one backend instance** only (or move the single-flight lock to PostgreSQL advisory locks before scaling out).
 - Phase E: Verify and Document (`docs/FINAL_DOCUMENTATION.md` update)
@@ -290,7 +298,18 @@
 - `webview_browser` Phase C check at `1280x800` & `375x812` — pre-key `503` UI & live `200` Gemini answers (exit 0, 0 console errors, 0 horizontal overflow)
 
 ## Exact Next Step
-Wait for user approval at APPROVAL GATE H before starting Phase D (Render deployment preparation).
+Wait for user approval at APPROVAL GATE D1 before creating the Render Blueprint and running Phase E live verification.
+
+## Files Changed (Phase D)
+- `render.yaml` (created)
+- `next.config.ts`
+- `.env.example`
+- `backend/.env.example`
+- `src/services/apiClient.ts`
+- `src/app/login/page.tsx`
+- `src/app/register/page.tsx`
+- `docs/FINAL_DOCUMENTATION.md`
+- `docs/PROGRESS.md`
 
 ## Files Changed (Phase H)
 - `src/components/navigation/navHelpers.ts` (created)

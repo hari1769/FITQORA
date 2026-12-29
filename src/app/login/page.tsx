@@ -49,12 +49,6 @@ export default function LoginPage() {
   const handleGoogleSignIn = () => {
     setStatusMessage(null);
     const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      setStatusMessage(
-        "API URL is not configured. Set NEXT_PUBLIC_API_URL in your environment."
-      );
-      return;
-    }
     window.location.assign(`${baseUrl}/api/v1/auth/google`);
   };
 

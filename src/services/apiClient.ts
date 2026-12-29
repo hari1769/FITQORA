@@ -37,8 +37,8 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
 
 /**
  * REST API transport.
- * Auth uses httpOnly cookies sent automatically via credentials: "include".
- * Browser-only preview modules continue using executeLocal.
+ * Uses relative /api/* paths by default so Next.js rewrites proxy requests
+ * to BACKEND_URL and httpOnly session cookies remain first-party.
  */
 export interface RestTransport {
   isConfigured: () => boolean;
@@ -47,7 +47,7 @@ export interface RestTransport {
 }
 
 export const restClient: RestTransport = {
-  isConfigured: () => Boolean(getApiBaseUrl()),
+  isConfigured: () => true,
 
   async executeLocal<T>(handler: () => T): Promise<ApiResponse<T>> {
     try {
@@ -61,12 +61,6 @@ export const restClient: RestTransport = {
 
   async request<T>(config: RequestConfig): Promise<ApiClientResponse<T>> {
     const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      return {
-        ok: false,
-        error: "API URL is not configured. Set NEXT_PUBLIC_API_URL in your environment.",
-      };
-    }
 
     const headers: Record<string, string> = {};
     if (config.body !== undefined) {

@@ -28,12 +28,6 @@ export default function RegisterPage() {
   const handleGoogleSignIn = () => {
     setServerError(null);
     const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      setServerError(
-        "API URL is not configured. Set NEXT_PUBLIC_API_URL in your environment."
-      );
-      return;
-    }
     window.location.assign(`${baseUrl}/api/v1/auth/google`);
   };
 

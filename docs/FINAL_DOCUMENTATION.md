@@ -425,3 +425,43 @@ Deletes the authenticated user account.
   - The mirrored Google Sheet stores **only** these 6 columns: `eventId`, `name`, `email`, `role`, `method`, and `createdAt`. No other fields (no passwords, tokens, Google IDs, or profile data) are written to the Sheet.
   - **Who can see the Sheet:** Access is restricted strictly to authorized FitQora administrators and the configured Google service account / explicitly shared Sheet editors.
   - Credentials are passed strictly through environment variables (`GOOGLE_SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON`); no service-account key file is stored in the repository.
+
+---
+
+## 11. Render Deployment (Blueprint) & Rollback Steps
+
+### Architecture (`render.yaml`)
+- **`fitqora-db`** — Render Managed PostgreSQL (`plan: free` in Blueprint).
+- **`fitqora-api`** — NestJS web service (`rootDir: backend`, `NODE_VERSION: 22`, `numInstances: 1`, health check `/api/v1/auth/session`).
+  - **Build:** `npm ci && npx prisma generate && npm run build`
+  - **Start:** `npx prisma migrate deploy && npm run start:prod` *(paid plans can move `npx prisma migrate deploy` to `preDeployCommand`; the free plan has no pre-deploy command)*.
+  - **Single-instance constraint:** Run `fitqora-api` as **1 instance only** because `SheetSyncService`'s single-flight lock is in memory. Move the lock to a PostgreSQL advisory lock before scaling horizontally.
+- **`fitqora-web`** — Next.js web service (`NODE_VERSION: 22`).
+  - **Build:** `npm ci && npm run build`
+  - **Start:** `npm run start -- -p $PORT`
+  - **Same-origin cookie proxy:** `next.config.ts` rewrites `/api/:path*` to `BACKEND_URL` so the browser talks to `/api/*` on the frontend domain and the `httpOnly` `fitqora_access_token` cookie is **first-party**.
+
+### Environment Variables (Set in Render Dashboard — `sync: false`)
+- **`fitqora-api`:**
+  - `DATABASE_URL` (auto-linked from `fitqora-db` internal connection string)
+  - `JWT_SECRET`, `FRONTEND_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` *(remove `ADMIN_PASSWORD` after running the one-time seed!)*
+  - `GEMINI_API_KEY`, `GEMINI_MODEL` (optional: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`)
+  - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` (**must** be `https://<frontend-domain>/api/v1/auth/google/callback`, **not** the backend domain)
+  - `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON` (single-line JSON key; never commit a key file)
+- **`fitqora-web`:**
+  - `BACKEND_URL` (`https://<fitqora-api-domain>`)
+  - `NEXT_PUBLIC_API_URL` (leave empty so browser requests use relative `/api/*` paths)
+
+### CORS
+- `backend/src/main.ts` enables CORS with `origin: process.env.FRONTEND_URL || false` and `credentials: true`. No wildcards (`*`).
+
+### Rollback Steps (Render)
+1. **Code rollback:** In the Render dashboard for `fitqora-api` or `fitqora-web`, open **Events** → select the previous healthy deploy → click **Rollback to this deploy** (or revert the commit on GitHub and push).
+2. **Database rollback:** On paid Postgres plans, restore from a Render Point-in-Time Recovery / manual backup before the bad migration. On the free plan, keep a local `pg_dump` backup before running migrations because Render free Postgres expires and has limited backups.
+3. **Emergency stop:** Suspend the affected Render web service in the dashboard and investigate logs before re-enabling.
+
+### Render Cost Estimate & Free-Plan Limits
+- **Free plan:** $0/mo total (2 free web services + 1 free Postgres database).
+  - **Free-plan limits:** Web services spin down after inactivity (cold start delay on next request), free Postgres databases expire (30-day lifespan on Render free tier), and there is **no `preDeployCommand`** (so migrations run in `startCommand`).
+- **Paid starter estimate (approx. USD):** Starter web services ($7/mo each × 2 = $14/mo) + Basic Postgres (starting ~$6–$7/mo) ≈ **$20–$21/mo** before taxes.
+- **Source:** Render Pricing (`https://render.com/pricing`). Always verify current pricing and plan limits directly on `https://render.com/pricing` before upgrading.
